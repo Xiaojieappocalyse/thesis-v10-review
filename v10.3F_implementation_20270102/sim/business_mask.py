@@ -24,8 +24,10 @@ def _cloud_allowed_for(task, scenario: str, override=None) -> bool:
     # E0 通用 MEC / E3 仅运行状态 / E4-neutral 反事实：无安全域业务限制
     if scenario in ("E0", "E3", "E4-neutral"):
         return True
-    # E1 / E4（以及默认）：按任务业务属性
-    return bool(getattr(task, "cloud_allowed", True))
+    # E1 / E4（以及默认）：按任务业务属性；缺失/None 不得静默默认允许
+    if not hasattr(task, "cloud_allowed") or getattr(task, "cloud_allowed") is None:
+        raise ValueError("E1/E4 任务缺少显式 cloud_allowed；禁止默认允许上云")
+    return bool(getattr(task, "cloud_allowed"))
 
 
 def _edge_allowed_for(task, scenario: str):
