@@ -1,0 +1,479 @@
+{
+  "schema_version": "26d-v10.3F",
+  "dim": 26,
+  "base_version": "18b",
+  "no_dim27": true,
+  "e2_enabled": false,
+  "source_doc": "obs_spec_v10.3F_26D.md",
+  "normalization_version": "v10.3F-26D-rev0",
+  "dims": [
+    {
+      "dim": 1,
+      "name": "task_type_alarm",
+      "dtype": "float32",
+      "unit": "indicator",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "one-hot",
+      "source": "task",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 2,
+      "name": "task_type_inspection",
+      "dtype": "float32",
+      "unit": "indicator",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "one-hot",
+      "source": "task",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 3,
+      "name": "task_type_qa",
+      "dtype": "float32",
+      "unit": "indicator",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "one-hot",
+      "source": "task",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 4,
+      "name": "data_bytes",
+      "dtype": "float32",
+      "unit": "bytes/3e6",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "x/3e6",
+      "source": "task",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 5,
+      "name": "input_tokens",
+      "dtype": "float32",
+      "unit": "tokens/1200",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "x/1200",
+      "source": "task",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 6,
+      "name": "output_est",
+      "dtype": "float32",
+      "unit": "tokens/800",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "x/800",
+      "source": "task",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 7,
+      "name": "deadline_s",
+      "dtype": "float32",
+      "unit": "seconds/60",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "x/60",
+      "source": "task",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 8,
+      "name": "level_L1",
+      "dtype": "float32",
+      "unit": "indicator",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "indicator",
+      "source": "task",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 9,
+      "name": "local_rule_ok",
+      "dtype": "float32",
+      "unit": "indicator",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "indicator",
+      "source": "task",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 10,
+      "name": "edge1_min_avail_rel",
+      "dtype": "float32",
+      "unit": "seconds/10 clipped",
+      "valid_range": [
+        0,
+        3
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "min(x/10,3)",
+      "source": "pool_feat",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 11,
+      "name": "edge1_busy_frac",
+      "dtype": "float32",
+      "unit": "ratio",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "busy_count/total_slots",
+      "source": "pool_feat",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": true
+    },
+    {
+      "dim": 12,
+      "name": "edge2_min_avail_rel",
+      "dtype": "float32",
+      "unit": "seconds/10 clipped",
+      "valid_range": [
+        0,
+        3
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "min(x/10,3)",
+      "source": "pool_feat",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 13,
+      "name": "edge2_busy_frac",
+      "dtype": "float32",
+      "unit": "ratio",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "busy_count/total_slots",
+      "source": "pool_feat",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": true
+    },
+    {
+      "dim": 14,
+      "name": "cloud_min_avail_rel",
+      "dtype": "float32",
+      "unit": "seconds/10 clipped",
+      "valid_range": [
+        0,
+        3
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "min(x/10,3)",
+      "source": "pool_feat",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 15,
+      "name": "cloud_busy_frac",
+      "dtype": "float32",
+      "unit": "ratio",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "busy_count/total_slots",
+      "source": "pool_feat",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": true
+    },
+    {
+      "dim": 16,
+      "name": "tf1",
+      "dtype": "float32",
+      "unit": "factor",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "clip((tf1-0.75)/0.5,0,1); mask_tf->0.5",
+      "source": "task/sim_clock",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 17,
+      "name": "tf2",
+      "dtype": "float32",
+      "unit": "factor",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "clip((tf2-0.75)/0.5,0,1); mask_tf->0.5",
+      "source": "task/sim_clock",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 18,
+      "name": "progress",
+      "dtype": "float32",
+      "unit": "ratio",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "clip(now/(SIM_HOURS*3600),0,1)",
+      "source": "task/sim_clock",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 19,
+      "name": "edge1_pending_norm",
+      "dtype": "float32",
+      "unit": "normalized count",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "p/(1+p)",
+      "source": "pool_feat",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": true
+    },
+    {
+      "dim": 20,
+      "name": "edge2_pending_norm",
+      "dtype": "float32",
+      "unit": "normalized count",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "p/(1+p)",
+      "source": "pool_feat",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": true
+    },
+    {
+      "dim": 21,
+      "name": "cloud_pending_norm",
+      "dtype": "float32",
+      "unit": "normalized count",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "p/(1+p)",
+      "source": "pool_feat",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": true
+    },
+    {
+      "dim": 22,
+      "name": "grid_load_low",
+      "dtype": "float32",
+      "unit": "indicator",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "one-hot",
+      "source": "state_snapshot",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 23,
+      "name": "grid_load_mid",
+      "dtype": "float32",
+      "unit": "indicator",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "one-hot",
+      "source": "state_snapshot",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 24,
+      "name": "grid_load_high",
+      "dtype": "float32",
+      "unit": "indicator",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "one-hot",
+      "source": "state_snapshot",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 25,
+      "name": "fault_state",
+      "dtype": "float32",
+      "unit": "indicator",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "indicator",
+      "source": "state_snapshot",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    },
+    {
+      "dim": 26,
+      "name": "cloud_allowed",
+      "dtype": "float32",
+      "unit": "indicator",
+      "valid_range": [
+        0,
+        1
+      ],
+      "normalized": true,
+      "norm_version": "v10.3F-26D-rev0",
+      "norm": "indicator; synced with business_mask[3]",
+      "source": "scenario/task",
+      "visible_by_strategy": "all (PolicyContext pending final freeze)",
+      "missing_policy": "raise ValueError; no silent pad/truncate",
+      "future_info": false,
+      "derived_from_ratio": false
+    }
+  ]
+}
