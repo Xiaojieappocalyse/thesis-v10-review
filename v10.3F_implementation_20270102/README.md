@@ -14,6 +14,7 @@
   - 修改：`generator.py` 的 `Task` 追加带默认值的 `zone / cloud_allowed / edge_allowed`（旧 18D 行为不变）
   - 其余为原有 18D 代码快照（未覆盖旧行为）。
 - `SOURCE_MANIFEST_sha256.txt`：本次上传文件清单与 SHA256。
+- `PROMPT_代码五轮黑盒审查.md`：给其他模型做 5 轮黑盒代码审查的可粘贴提示词。
 
 ## 本地运行测试
 
