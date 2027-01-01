@@ -192,5 +192,7 @@ class EdgeOffloadEnvV103F(gym.Env):
         self.i += 1
         done = self.i >= len(self.tasks)
         if done:
+            info["next_action_mask"] = [False, False, False, False]
             return np.zeros(OBS_DIM_V103F, dtype=np.float32), float(reward), False, True, info
+        info["next_action_mask"] = self.action_masks().astype(int).tolist()
         return self._obs(), float(reward), False, False, info
