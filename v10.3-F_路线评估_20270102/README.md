@@ -7,6 +7,9 @@
 - `04_独立评审_GoNoGo与P0清单_20270102.md`：第二份独立评审（Go/No-Go；P0=7；详细统计/版本边界/工程门清单）。
 - `05_独立评审报告_Qwen4作者_20270102.md`：第三份独立评审（文内自述曾以 Qwen4 身份参与 v10.2 审核；P0=2，P1=11）。
 - `06_多模型v10.3-F评审核对_20270102.md`：三份评审的共识/差异/事实修正与 F.1 合并冻结门（含快速档票数、H-P3/H-PA 方向、任务映射的修正）。
+- `07_GPT五轮黑盒审查_v10.3-F_20270102.md`：GPT 五轮黑盒二次压力测试（新增 26D 接口迁移、E3 运行状态生成、mask 落地、训练/评估双层随机性等；结论 NO-GO 暂缓确认性实验，先过验收）。
+- `08_五轮黑盒审查核对与启动硬门_20270102.md`：主审对五轮审查的代码事实核对、编号/计数修正与新增启动硬门。
+- `09_启动验收闭环表_v10.3-F.1_20270102.md`：合并前序三份评审 + 五轮审查的 P0/P1 闭环验收表（A 区启动冻结门、B 区工程 7 门、C 区 P1 清单）。
 
 ## GitHub 位置
 
@@ -15,6 +18,8 @@
 - 提示词：https://github.com/Xiaojieappocalyse/thesis-v10-review/blob/main/v10.3-F_路线评估_20270102/01_评估提示词_v10.3-F.md
 - 三份评审：https://github.com/Xiaojieappocalyse/thesis-v10-review/tree/main/v10.3-F_路线评估_20270102
 - 多模型核对：https://github.com/Xiaojieappocalyse/thesis-v10-review/blob/main/v10.3-F_路线评估_20270102/06_多模型v10.3-F评审核对_20270102.md
+- GPT 五轮审查：https://github.com/Xiaojieappocalyse/thesis-v10-review/blob/main/v10.3-F_路线评估_20270102/07_GPT五轮黑盒审查_v10.3-F_20270102.md
+- 启动验收闭环表：https://github.com/Xiaojieappocalyse/thesis-v10-review/blob/main/v10.3-F_路线评估_20270102/09_启动验收闭环表_v10.3-F.1_20270102.md
 
 ## 背景材料（同仓库）
 
