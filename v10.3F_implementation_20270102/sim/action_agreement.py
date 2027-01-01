@@ -58,7 +58,7 @@ class AuditView(LoadView):
 def true_bucket(edges, cloud):
     """_Pool 真实状态分桶（arm0 轨迹）。"""
     pools = list(edges) + [cloud]
-    busy = {p.layer: p.busy_n() for p in pools}
+    busy = {p.layer: p.busy_count() for p in pools}
     pend = {p.layer: len(p.pending) for p in pools}
     if all(busy[k] == 0 and pend[k] == 0 for k in busy):
         return "idle"
