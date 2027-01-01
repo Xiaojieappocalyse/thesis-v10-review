@@ -35,6 +35,9 @@ def make_ppo_policy_v103f(model, scenario="E4", state_model=None, mask_tf=False)
         obs = build_obs_vector_v103f(task, feats, state=state, mask_tf=mask_tf,
                                      progress=progress, scenario=scenario)
         mask = final_mask(task, scenario=scenario, state=state)
+        if not mask.any():
+            # PPO 在 mask 全 False 时不得继续采样；由 runner 记录 unserved/rejected
+            return None
         action, _ = model.predict(obs, action_masks=mask, deterministic=True)
         idx = int(action)
         if not bool(mask[idx]):
