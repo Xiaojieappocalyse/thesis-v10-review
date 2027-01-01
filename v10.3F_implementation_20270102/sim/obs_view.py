@@ -31,10 +31,10 @@ class PoolFeat:
 
 
 def feat_from_pool(pool, now: float) -> PoolFeat:
-    """事件仿真侧：_Pool（完美）与 _PoolView（受限）共用。"""
-    b = pool.busy_n()
+    """事件仿真侧：_Pool 完美视图特征（busy_count 整数 / total_slots）。"""
+    b = pool.busy_count()
     rel = max(0.0, pool.next_completion() - now) if b > 0 else 0.0
-    return PoolFeat(float(b) / pool.slots, float(len(pool.pending)), rel)
+    return PoolFeat(float(b) / pool.slots, float(pool.pending_count()), rel)
 
 
 class Chain:
