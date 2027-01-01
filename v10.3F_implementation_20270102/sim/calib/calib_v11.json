@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "date": "2026-12-09",
+    "source": "B_line public folding + C_line v4 measured (v3 text/decode/power, W1b image prefill)",
+    "b_line": {
+      "date": "2026-12-08",
+      "status": "B_line_public_folding",
+      "variant": "base",
+      "prefill_scale": 1.0,
+      "decode_scale": 1.0,
+      "model": "Qwen3-VL-2B-Instruct",
+      "anchor": "Jetson AGX Orin 64GB, W4A16-AWQ, vLLM, 1 request, 64 output tokens",
+      "source": "arXiv:2611.03557 Table 8",
+      "source_note": "B_line public folding, not measured by this thesis. Anchor: PlantVLM-Edge (arXiv:2611.03557) Table 8, Qwen3-VL-2B W4A16-AWQ on Jetson AGX Orin 64GB, vLLM CUDA 12.6 container, one request at a time, 64 output tokens: TTFT=123.4 ms, E2E=777.7 ms, ITL=10.4 ms/token, weights 2.01 GiB, visual tokens 128-256/image. Prefill anchor assumes 200 input tokens (128-256 visual + ~20 text/template); decode is bandwidth-bound; prefill is TOPS-bound. Ratios: NX 0.50 BW / 0.364 TOPS; Nano 0.332 BW / 0.20 TOPS (Nano TOPS ratio 0.15-0.24, center 0.20). Edge2 K=2 decode shape is provisional (v10 table 1.4x) until C-line measurement replaces it. Power: Orin Nano 15 W, NX 25 W (module-spec magnitude; paper does not report power mode). All values are public-benchmark folding, not edge measurements.",
+      "assumptions": [
+        "64-token 0.78 s in the proposal is E2E, not decode-only; decode TPOT uses ITL=10.4 ms/token.",
+        "Input-token anchor 200 is an assumption because the paper does not report prompt token count.",
+        "Prefill linear extrapolation in input tokens follows the proposal; vision-encoder fixed cost is not separated.",
+        "Nano/NX TOPS and bandwidth are official module-spec ratios; actual clocks/power modes may differ.",
+        "Concurrency shape for edge2 K=2 is provisional (v10 1.4x) and will be replaced by the C-line measurement.",
+        "Power values are module-spec magnitudes, not measured; the paper does not state the Orin power mode."
+      ]
+    },
+    "c_line": {
+      "date": "2026-12-09",
+      "gpu": "NVIDIA GeForce RTX 3090",
+      "engine": "vLLM 0.11.0 (V1, FlashAttention, bf16)",
+      "model": "Qwen3-VL-2B-Instruct",
+      "dtype": "bfloat16",
+      "status": "v4_measured_main",
+      "source_v3": "05_模型与实验/calib/results/20261209_v3/calib_v3_vllm_bf16_7rep.jsonl",
+      "source_v3_sha256": "80d54db1eb1431fa8054a478a51ee4bc9aa9224ce1bbf1c7e4a0b6d4c27cb13a",
+      "source_v4": {
+        "w1.jsonl": "703a75f807d21170543c4b5b961bac98e6c9792bbb62464099e808d333ef2e5c",
+        "w1b.jsonl": "5786751f572b128e06acf004e6bbbd9cd92b95970af50f2f13dfd3fef83c53d0",
+        "w2.jsonl": "c783c80b2fe764bf4a283449bc6d95b526395e9574a93b807fdf4e257f038d0a",
+        "w3.jsonl": "97dc6d2a25eede64fc3cf9f67764e386d071344aa0a99de1d124c2935d413557"
+      },
+      "multimodal_cache_defect": "v3 image_inspection was polluted by vLLM 0.11.0 multimodal processor cache (enable_prefix_caching=False only disables text KV prefix cache). warmup and repeats reused the same image, so ViT encoding was cached; v3 image prefill 4810.87 was the language-backbone rate. W1 sets mm_processor_cache_gb=0; W1b uses 4 unique 1-pixel-variant images per repetition.",
+      "image_prefill_v3": 4810.87,
+      "image_prefill_w1_k4": 2218.76,
+      "image_prefill_w1b_k4": 1942.08,
+      "image_prefill_w1_ttft_ms": 577.8,
+      "image_prefill_w1b_ttft_ms": 660.12,
+      "w1_vs_w1b_rel_diff": 0.1425,
+      "image_prefill_source": "w1b",
+      "image_prefill_note": "W1 K=4 TTFT 577.8 ms vs W1b 660.1 ms (rel 14.2% > 5%); W1b is authoritative per protocol. K=4 batch per-request rate; not a single-request prefill-only measurement.",
+      "w2_steady_note": "steady TPOT = (t_last - t_token10)/(N-11); max |steady-full|/full = 1.14% across K=1/2/4, so full-segment decode is used.",
+      "w2_steady_ms": {
+        "1": 6.426,
+        "2": 6.984,
+        "4": 7.433
+      },
+      "w2_full_ms": {
+        "1": 6.367,
+        "2": 7.04,
+        "4": 7.35
+      },
+      "edge2_k2_shape": {
+        "old": 0.02912,
+        "new": 0.022605,
+        "ratio_steady_k2_k1": 1.0868,
+        "source": "W2 steady TPOT pooled median, text_alarm+text_qa"
+      },
+      "prefill_length_fit": {
+        "points": {
+          "308": 25.88,
+          "608": 36.06,
+          "908": 56.53,
+          "1208": 64.78
+        },
+        "ttft_ms = a + b*n": {
+          "a": 0.011155,
+          "b": 4.5727e-05
+        },
+        "prefill_tps_1_over_b": 21868.9,
+        "r2": 0.9728,
+        "residual_ms": [
+          -0.64,
+          2.89,
+          -3.86,
+          1.61
+        ],
+        "extrap_2200_vs_pure_linear": 0.1109,
+        "note": "K=1, text_qa head, output 2 tokens; single-request scan for extrapolation bound."
+      }
+    },
+    "status": "v4_vllm_main",
+    "note": "image prefill de-cached via W1b; alarm/qa text unchanged; edge2 K=2 shape replaced."
+  },
+  "edge": {
+    "slots": {
+      "edge1": 1,
+      "edge2": 2
+    },
+    "prefill_tps": {
+      "edge1": 324.15,
+      "edge2": 589.36
+    },
+    "decode_table": {
+      "edge1": {
+        "1": 0.031322
+      },
+      "edge2": {
+        "1": 0.0208,
+        "2": 0.022605
+      }
+    },
+    "power_w": {
+      "edge1": 15.0,
+      "edge2": 25.0
+    },
+    "source_note": "B_line public folding, not measured by this thesis. Anchor: PlantVLM-Edge (arXiv:2611.03557) Table 8, Qwen3-VL-2B W4A16-AWQ on Jetson AGX Orin 64GB, vLLM CUDA 12.6 container, one request at a time, 64 output tokens: TTFT=123.4 ms, E2E=777.7 ms, ITL=10.4 ms/token, weights 2.01 GiB, visual tokens 128-256/image. Prefill anchor assumes 200 input tokens (128-256 visual + ~20 text/template); decode is bandwidth-bound; prefill is TOPS-bound. Ratios: NX 0.50 BW / 0.364 TOPS; Nano 0.332 BW / 0.20 TOPS (Nano TOPS ratio 0.15-0.24, center 0.20). Edge2 K=2 decode shape is provisional (v10 table 1.4x) until C-line measurement replaces it. Power: Orin Nano 15 W, NX 25 W (module-spec magnitude; paper does not report power mode). All values are public-benchmark folding, not edge measurements. [v4] edge2 K=2 replaced: 0.02912 -> 0.022605 = K=1 0.0208 x W2 steady ratio 1.0868; pre-authorized by B-line source_note (provisional shape)."
+  },
+  "cloud": {
+    "slots": 4,
+    "prefill_tps": {
+      "text": 4790.08,
+      "image": 1942.08
+    },
+    "decode_table": {
+      "text": {
+        "1": 0.006376,
+        "2": 0.007048,
+        "4": 0.007358,
+        "8": 0.008113
+      },
+      "image": {
+        "1": 0.006594,
+        "2": 0.007776,
+        "4": 0.007776,
+        "8": 0.010211
+      }
+    },
+    "power_w": 348.36,
+    "power_w_text": 348.4,
+    "power_w_image": 347.3,
+    "output_mult": 1.2,
+    "net_range_s": [
+      0.5,
+      1.5
+    ],
+    "source_note": "C-line v4: v3 text/decode/power + W1b image prefill; K=1/2/4/8 measured."
+  },
+  "local": {
+    "latency_s": 0.08,
+    "power_w": 5.0
+  }
+}
