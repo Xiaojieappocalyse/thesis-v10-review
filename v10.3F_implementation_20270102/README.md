@@ -16,6 +16,7 @@
 - `SOURCE_MANIFEST_sha256.txt`：本次上传文件清单与 SHA256。
 - `PROMPT_代码五轮黑盒审查.md`：给其他模型做 5 轮黑盒代码审查的可粘贴提示词。
 - `PLAN_Day2-4_工程销账_20270102.md`：按 GPT 五轮代码审查 + 作者四点修正整理的 Day 2–4 工程销账计划。
+- `PLAN_Day3_20270102.md`：Day 3 执行计划（D3-0 收尾 D2-1、E4 配对、final_mask 全路径、事件日志、PolicyContext）。
 
 ## 本地运行测试
 
