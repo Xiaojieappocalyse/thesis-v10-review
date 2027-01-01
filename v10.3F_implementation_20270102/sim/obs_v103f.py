@@ -9,6 +9,10 @@
 
 本模块先作为独立构造器与测试底座；gym_env/eval_ppo 的 18D 接口迁移见 gap report。
 """
+import hashlib
+import json
+import os
+
 import numpy as np
 
 import obs_view as _base
@@ -16,6 +20,38 @@ from business_mask import _cloud_allowed_for
 
 OBS_VERSION_V103F = "26d-v10.3F"
 OBS_DIM_V103F = 26
+OBS_SCHEMA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               "obs_schema_v10.3F_26D.json")
+_SCHEMA_CACHE = None
+
+
+def load_obs_schema(path: str = None) -> dict:
+    """读取唯一 26D schema；缺失/维度不符直接报错（C-01）。"""
+    global _SCHEMA_CACHE
+    p = path or OBS_SCHEMA_PATH
+    if path is None and _SCHEMA_CACHE is not None:
+        return _SCHEMA_CACHE
+    with open(p, encoding="utf-8") as f:
+        schema = json.load(f)
+    if int(schema.get("dim", -1)) != OBS_DIM_V103F:
+        raise ValueError(f"obs schema dim mismatch: {schema.get('dim')!r} != {OBS_DIM_V103F}")
+    if [d.get("dim") for d in schema.get("dims", [])] != list(range(1, OBS_DIM_V103F + 1)):
+        raise ValueError("obs schema dims must be exactly 1..26 in order")
+    if schema.get("schema_version") != OBS_VERSION_V103F:
+        raise ValueError(f"obs schema version mismatch: {schema.get('schema_version')!r}")
+    if path is None:
+        _SCHEMA_CACHE = schema
+    return schema
+
+
+def obs_schema_hash(path: str = None) -> str:
+    """schema 文件字节的 SHA256；训练/评估/checkpoint 使用同一 hash。"""
+    p = path or OBS_SCHEMA_PATH
+    with open(p, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+OBS_SCHEMA_HASH = obs_schema_hash() if os.path.isfile(OBS_SCHEMA_PATH) else None
 
 OBS_SCHEMA_V103F = [
     # dims 1-18 are the frozen 18b base (see obs_view.py)
@@ -85,6 +121,19 @@ def build_obs_vector_v103f(task, feats: dict, state=None, mask_tf: bool = False,
     if out.shape != (OBS_DIM_V103F,):
         raise RuntimeError(f"26D obs shape mismatch: {out.shape}")
     return out
+
+
+def validate_obs_meta(meta: dict, expected_schema_hash: str = None):
+    """校验 checkpoint/model 的 obs 元数据；26D 模型必须带正确版本与 schema hash。"""
+    if not isinstance(meta, dict):
+        raise RuntimeError("模型缺少 obs_meta；拒绝加载为 26D 模型")
+    if meta.get("obs_version") != OBS_VERSION_V103F:
+        raise RuntimeError(f"模型 obs_version={meta.get('obs_version')!r} 与 {OBS_VERSION_V103F!r} 不符")
+    want = expected_schema_hash or OBS_SCHEMA_HASH
+    got = meta.get("obs_schema_hash")
+    if want is not None and got != want:
+        raise RuntimeError(f"模型 obs_schema_hash={got!r} 与当前 {want!r} 不符")
+    return True
 
 
 def scenario_obs_state(scenario: str, state_model=None, t: float = 0.0):
