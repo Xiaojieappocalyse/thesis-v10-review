@@ -30,7 +30,7 @@ class Task:
     output_est: float = None  # v11 策略侧可见的输出长度估计；output_tokens 仍是真值
     # ---- v10.3-F（26D）场景字段；默认值保持旧 18D 行为兼容 ----
     zone: str = "management"          # 业务安全域元数据（不新增观测维；E4-neutral 不改写）
-    cloud_allowed: bool = True        # 任务级远端访问许可（业务 mask；E4-neutral 强制=1）
+    cloud_allowed: bool = None        # 任务级远端访问许可；E1/E4 必须显式赋值，缺失报错；E0/E3/E4-neutral 由场景决定
     edge_allowed: tuple = (True, True)  # 安全域策略产生的边缘位（业务 mask；E4-neutral 关闭）
 
 
@@ -186,33 +186,131 @@ def _make(rng: random.Random, tid: int, key: str, arrival: float, deadline_scale
     )
 
 
-def generate(seed: int, use_ukdale: bool = False,
-             load_mult: float = 1.0, burst_mult: float = 1.0,
-             deadline_scale: float = 1.0, mix_scale: dict = None) -> List[Task]:
-    _apply_deadline_rule()
-    rng = random.Random(seed)
-    prof = load_ukdale_profile() if use_ukdale else None
-    total = C.SIM_HOURS * 3600.0
-    mix = mix_scale or {}
+def _lambda_mod(t_rel: float, prof) -> float:
+    hour = (C.SIM_START_HOUR * 3600 + t_rel) / 3600.0 % 24
+    if prof:
+        h0, h1 = int(hour) % 24, (int(hour) + 1) % 24
+        frac = hour - int(hour)
+        return prof.get(h0, 0.5) * (1 - frac) + prof.get(h1, 0.5) * frac
+    base = _synth_shape(hour)
+    if _FLUCT:
+        h0, h1 = int(hour) % 24, (int(hour) + 1) % 24
+        frac = hour - int(hour)
+        z = _FLUCT.get(h0, 0.0) * (1 - frac) + _FLUCT.get(h1, 0.0) * frac
+        base *= (1.0 + C.FLUCT_GAIN * z)
+    return base
+
+
+def _apply_scenario_fields(tasks: List[Task], scenario):
+    """v10.3-F 场景任务字段（研究假设；A1 冻结前为临时口径）。
+
+    E1/E4：alarm/inspection 假设为受限业务（cloud_allowed=False, zone=production）；
+    qa 假设为管理分析（cloud_allowed=True, zone=management）；E4-neutral 复用 E4 任务字段。
+    E0/E3：无安全域业务约束（cloud_allowed=True）。
+    """
+    if scenario in (None,):
+        return tasks
+    for t in tasks:
+        if scenario in ("E1", "E4", "E4-neutral"):
+            if t.type_key in ("alarm", "inspection"):
+                t.zone = "production"
+                t.cloud_allowed = False
+            else:
+                t.zone = "management"
+                t.cloud_allowed = True
+        elif scenario in ("E0", "E3"):
+            t.zone = "management"
+            t.cloud_allowed = True
+        t.edge_allowed = (True, True)
+    return tasks
+
+
+def _generate_state_mode(seed, prof, total, load_mult, burst_mult, deadline_scale,
+                         mix, scen, state_model):
+    """E3/E4/E4-neutral 状态条件化生成：分离 RNG 子流，状态只调制告警到达。
+
+    - alarm 使用 rng_alarm；qa/inspection 使用独立 RNG，故改状态时间线只影响告警；
+    - 候选率 = alarm_lam*load_mult*state_max，接受概率 = lam_mod(t)*mult(t)/state_max；
+    - state_max = max(f_load)*max(f_fault) = 2.0*2.5 = 5.0（load_state_model 常量）。
+    """
+    from load_state_model import F_LOAD, F_FAULT
+    state_max = max(F_LOAD.values()) * max(F_FAULT.values())
+    rng_alarm = random.Random(seed * 1000003 + 101)
+    rng_qa = random.Random(seed * 1000003 + 202)
+    rng_insp = random.Random(seed * 1000003 + 303)
     alarm_lam = C.ALARM_LAMBDA * mix.get("alarm", 1.0)
     qa_lam = C.QA_LAMBDA * mix.get("qa", 1.0)
     insp_mul = mix.get("inspection", 1.0)
     insp_size = (max(1, int(round(C.INSPECTION_BATCH_SIZE[0] * insp_mul))),
                  max(1, int(round(C.INSPECTION_BATCH_SIZE[1] * insp_mul))))
+    tasks: List[Task] = []
+    tid = 0
 
-    def lam_mod(t_rel: float) -> float:
-        hour = (C.SIM_START_HOUR * 3600 + t_rel) / 3600.0 % 24
-        if prof:
-            h0, h1 = int(hour) % 24, (int(hour) + 1) % 24
-            frac = hour - int(hour)
-            return prof.get(h0, 0.5) * (1 - frac) + prof.get(h1, 0.5) * frac
-        base = _synth_shape(hour)
-        if _FLUCT:
-            h0, h1 = int(hour) % 24, (int(hour) + 1) % 24
-            frac = hour - int(hour)
-            z = _FLUCT.get(h0, 0.0) * (1 - frac) + _FLUCT.get(h1, 0.0) * frac
-            base *= (1.0 + C.FLUCT_GAIN * z)
-        return base
+    # 告警：状态调制的 NHPP thinning + 突发簇
+    t = 0.0
+    while True:
+        t += rng_alarm.expovariate(alarm_lam * load_mult * state_max)
+        if t >= total:
+            break
+        accept = _lambda_mod(t, prof) * state_model.arrival_multiplier(t) / state_max
+        if rng_alarm.random() > accept:
+            continue
+        n = rng_alarm.randint(2, 5) if rng_alarm.random() < min(0.5, 0.02 * burst_mult) else 1
+        for _ in range(n):
+            tasks.append(_make(rng_alarm, tid, "alarm", t, deadline_scale))
+            tid += 1
+
+    # 问答：独立 RNG（不受状态调制）
+    t = 0.0
+    while True:
+        t += rng_qa.expovariate(qa_lam * load_mult)
+        if t >= total:
+            break
+        if rng_qa.random() > _lambda_mod(t, prof):
+            continue
+        tasks.append(_make(rng_qa, tid, "qa", t, deadline_scale))
+        tid += 1
+
+    # 巡检：独立 RNG
+    bt = 0.0
+    while bt < total:
+        for _ in range(max(1, int(rng_insp.randint(*insp_size) * load_mult))):
+            tasks.append(_make(rng_insp, tid, "inspection", bt + rng_insp.uniform(0, 30), deadline_scale))
+            tid += 1
+        bt += C.INSPECTION_BATCH_EVERY_S
+
+    tasks.sort(key=lambda x: (x.arrival, x.tid))
+    return _apply_scenario_fields(tasks, scen)
+
+
+def generate(seed: int, use_ukdale: bool = False,
+             load_mult: float = 1.0, burst_mult: float = 1.0,
+             deadline_scale: float = 1.0, mix_scale: dict = None,
+             scenario: str = None, state_model=None) -> List[Task]:
+    """任务生成（v10.3-F：兼容旧调用；E0/E1 走旧序列；E3/E4 状态条件化）。
+
+    旧调用（scenario=None）保持原参数/RNG/分布；E0/E1 也走旧生成序列并赋场景字段；
+    E3/E4/E4-neutral 必须提供 state_model（不静默退回静态）。
+    """
+    if scenario not in (None, "E0", "E1", "E3", "E4", "E4-neutral"):
+        raise ValueError(f"unknown scenario: {scenario!r}")
+    if scenario in ("E3", "E4", "E4-neutral") and state_model is None:
+        raise ValueError(f"scenario {scenario} requires state_model")
+    _apply_deadline_rule()
+    prof = load_ukdale_profile() if use_ukdale else None
+    total = C.SIM_HOURS * 3600.0
+    mix = mix_scale or {}
+    if scenario in ("E3", "E4", "E4-neutral"):
+        return _generate_state_mode(seed, prof, total, load_mult, burst_mult,
+                                    deadline_scale, mix, scenario, state_model)
+
+    # ---- legacy / E0 / E1 path：保持原 RNG 调用顺序与分布 ----
+    rng = random.Random(seed)
+    alarm_lam = C.ALARM_LAMBDA * mix.get("alarm", 1.0)
+    qa_lam = C.QA_LAMBDA * mix.get("qa", 1.0)
+    insp_mul = mix.get("inspection", 1.0)
+    insp_size = (max(1, int(round(C.INSPECTION_BATCH_SIZE[0] * insp_mul))),
+                 max(1, int(round(C.INSPECTION_BATCH_SIZE[1] * insp_mul))))
 
     tasks: List[Task] = []
     tid = 0
@@ -223,7 +321,7 @@ def generate(seed: int, use_ukdale: bool = False,
         t += rng.expovariate(alarm_lam * load_mult)
         if t >= total:
             break
-        if rng.random() > lam_mod(t):
+        if rng.random() > _lambda_mod(t, prof):
             continue
         n = rng.randint(2, 5) if rng.random() < min(0.5, 0.02 * burst_mult) else 1
         for _ in range(n):
@@ -236,7 +334,7 @@ def generate(seed: int, use_ukdale: bool = False,
         t += rng.expovariate(qa_lam * load_mult)
         if t >= total:
             break
-        if rng.random() > lam_mod(t):
+        if rng.random() > _lambda_mod(t, prof):
             continue
         tasks.append(_make(rng, tid, "qa", t, deadline_scale))
         tid += 1
@@ -250,4 +348,4 @@ def generate(seed: int, use_ukdale: bool = False,
         bt += C.INSPECTION_BATCH_EVERY_S
 
     tasks.sort(key=lambda x: (x.arrival, x.tid))
-    return tasks
+    return _apply_scenario_fields(tasks, scenario)
