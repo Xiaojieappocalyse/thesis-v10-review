@@ -44,8 +44,9 @@ def _ept(task, layer, edge_loads, cloud_load):
 
 
 def _loads(edges, cloud):
-    return ([p.busy_n() + p.pending_n() for p in edges],
-            cloud.busy_n() + cloud.pending_n())
+    """完美池：busy_count+pending_count；受限视图：显式可见 load_estimate()。"""
+    return ([p.load_estimate() for p in edges],
+            cloud.load_estimate())
 
 
 def make_policies(seed=0):
