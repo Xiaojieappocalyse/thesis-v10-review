@@ -20,6 +20,7 @@ from stable_baselines3.common.vec_env import DummyVecEnv
 import config as C
 from gym_env import EdgeOffloadEnv
 from obs_view import OBS_VERSION
+from gym_env_v103f import EdgeOffloadEnvV103F, SCENARIOS
 
 
 class DQNExecutedAction(DQN):
@@ -44,16 +45,29 @@ def main():
     ap.add_argument("--train-seed", type=int, default=42)
     ap.add_argument("--delay-s", type=float, default=0.0)
     ap.add_argument("--noise", type=float, default=0.0)
+    ap.add_argument("--obs-version", choices=["18b", "26d-v10.3F"], default="26d-v10.3F")
+    ap.add_argument("--scenario", choices=list(SCENARIOS), default="E4")
     args = ap.parse_args()
+    if args.obs_version == "18b":
+        from obs_view import OBS_VERSION as _OBS_VER
+        _OBS_HASH = None
+    else:
+        from obs_v103f import OBS_VERSION_V103F as _OBS_VER, OBS_SCHEMA_HASH as _OBS_HASH
 
     run_id = time.strftime("%Y%m%d_%H%M") + f"_dqn_{args.tag}"
     out_dir = os.path.join("..", "results", run_id)
     os.makedirs(out_dir, exist_ok=True)
 
     def make_env():
-        return Monitor(EdgeOffloadEnv(seed=args.train_seed, load_mult=args.load,
+        if args.obs_version == "18b":
+            env = EdgeOffloadEnv(seed=args.train_seed, load_mult=args.load,
+                                 burst_mult=args.burst, delay_s=args.delay_s,
+                                 noise=args.noise)
+        else:
+            env = EdgeOffloadEnvV103F(seed=args.train_seed, load_mult=args.load,
                                       burst_mult=args.burst, delay_s=args.delay_s,
-                                      noise=args.noise))
+                                      noise=args.noise, scenario=args.scenario)
+        return Monitor(env)
 
     env = DummyVecEnv([make_env])
     model = DQNExecutedAction(
@@ -68,12 +82,16 @@ def main():
     duration = time.time() - t0
 
     path = os.path.join("models", f"dqn_{args.tag}.zip")
+    model.obs_meta = {"obs_version": _OBS_VER, "obs_schema_hash": _OBS_HASH,
+                      "scenario": args.scenario if args.obs_version != "18b" else None}
     model.save(path)
     meta = {
         "run_id": run_id, "tag": args.tag, "model": "DQN", "steps": args.steps,
         "load_mult": args.load, "burst_mult": args.burst, "duration_s": round(duration, 1),
         "train_seed": args.train_seed, "delay_s": args.delay_s, "noise": args.noise,
-        "obs_version": OBS_VERSION,
+        "obs_version": _OBS_VER, "obs_schema_hash": _OBS_HASH,
+        "scenario": args.scenario if args.obs_version != "18b" else None,
+        "obs_meta": getattr(model, "obs_meta", None),
         "reward_version": f"{os.environ.get('LEVEL_REWARD_MODE', 'penalty')}_L1x{C.LEVELS['L1']['weight']}",
         "seed_manifest": {"train_seed": args.train_seed, "env_seed": args.train_seed},
         "core_sha256": C.core_sha256(), "code_sha256": C.code_sha256(),
