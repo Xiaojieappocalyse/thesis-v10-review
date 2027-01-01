@@ -2,16 +2,19 @@
 
 - `00_方案_GPT_v10.3-F_20270102.md`：GPT 给出的《本科毕设最终执行方案 v10.3-F》（用户粘贴；仅清理 HTML/LaTeX 转义，内容未改）。
 - `01_评估提示词_v10.3-F.md`：给其他模型/评审者的独立审查提示词。
-- `02_独立评审意见_v10.3-F_20270102.md`：对 v10.3-F 的独立评审意见（用户提供，称“gpt的”；原文无署名；结论：有条件通过，先修 P0 形成 v10.3-F.1 再冻结）。
-- `03_主审核验与v10.3-F.1修订清单_20270102.md`：主审对评审意见的事实核对与 F.1 修订清单（确认任务类型 3 类、`busy_n` bug、E1/E2/E3 命名冲突等；修正 H-P4/F1 两处表述）。
+- `02_独立评审意见_v10.3-F_20270102.md`：第一份独立评审（用户提供，称“gpt的”；原文无署名；有条件通过，先修 P0 形成 v10.3-F.1）。
+- `03_主审核验与v10.3-F.1修订清单_20270102.md`：主审对第一份评审的事实核对与 F.1 修订清单。
+- `04_独立评审_GoNoGo与P0清单_20270102.md`：第二份独立评审（Go/No-Go；P0=7；详细统计/版本边界/工程门清单）。
+- `05_独立评审报告_Qwen4作者_20270102.md`：第三份独立评审（文内自述曾以 Qwen4 身份参与 v10.2 审核；P0=2，P1=11）。
+- `06_多模型v10.3-F评审核对_20270102.md`：三份评审的共识/差异/事实修正与 F.1 合并冻结门（含快速档票数、H-P3/H-PA 方向、任务映射的修正）。
 
 ## GitHub 位置
 
 - 仓库：https://github.com/Xiaojieappocalyse/thesis-v10-review
 - 方案：https://github.com/Xiaojieappocalyse/thesis-v10-review/blob/main/v10.3-F_路线评估_20270102/00_方案_GPT_v10.3-F_20270102.md
 - 提示词：https://github.com/Xiaojieappocalyse/thesis-v10-review/blob/main/v10.3-F_路线评估_20270102/01_评估提示词_v10.3-F.md
-- 独立评审：https://github.com/Xiaojieappocalyse/thesis-v10-review/blob/main/v10.3-F_路线评估_20270102/02_独立评审意见_v10.3-F_20270102.md
-- 主审核验/修订清单：https://github.com/Xiaojieappocalyse/thesis-v10-review/blob/main/v10.3-F_路线评估_20270102/03_主审核验与v10.3-F.1修订清单_20270102.md
+- 三份评审：https://github.com/Xiaojieappocalyse/thesis-v10-review/tree/main/v10.3-F_路线评估_20270102
+- 多模型核对：https://github.com/Xiaojieappocalyse/thesis-v10-review/blob/main/v10.3-F_路线评估_20270102/06_多模型v10.3-F评审核对_20270102.md
 
 ## 背景材料（同仓库）
 
