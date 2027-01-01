@@ -20,6 +20,7 @@
 - 多模型核对：https://github.com/Xiaojieappocalyse/thesis-v10-review/blob/main/v10.3-F_路线评估_20270102/06_多模型v10.3-F评审核对_20270102.md
 - GPT 五轮审查：https://github.com/Xiaojieappocalyse/thesis-v10-review/blob/main/v10.3-F_路线评估_20270102/07_GPT五轮黑盒审查_v10.3-F_20270102.md
 - 启动验收闭环表：https://github.com/Xiaojieappocalyse/thesis-v10-review/blob/main/v10.3-F_路线评估_20270102/09_启动验收闭环表_v10.3-F.1_20270102.md
+- 工程实现代码快照（Day 1，2027-01-02）：https://github.com/Xiaojieappocalyse/thesis-v10-review/tree/main/v10.3F_implementation_20270102/
 
 ## 背景材料（同仓库）
 
