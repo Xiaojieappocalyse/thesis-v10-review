@@ -53,20 +53,38 @@ def energy_use(task: Task, layer: str, svc: float) -> float:
 
 class _Pool:
     def __init__(self, slots: int, layer: str):
-        self.slots = slots
+        if int(slots) <= 0:
+            raise ValueError(f"total_slots must be >= 1 for pool {layer!r}, got {slots!r}")
+        self.slots = int(slots)
         self.layer = layer
         self.busy = []      # heap: (end, tid, task)
         self.pending = []   # 排队任务
         self.out = []       # (task, layer, start, end)
 
-    def busy_n(self) -> int:
+    def busy_count(self) -> int:
+        """当前实际占用槽位数（整数，0..total_slots）。"""
         return len(self.busy)
+
+    def busy_frac(self) -> float:
+        """占用比例 = busy_count / total_slots（仅完美视图）。"""
+        return self.busy_count() / self.slots
+
+    def busy_n(self) -> int:
+        """兼容旧调用：完美池上等价 busy_count；受限视图不再提供此方法。"""
+        return self.busy_count()
+
+    def pending_count(self) -> int:
+        return len(self.pending)
+
+    def load_estimate(self) -> float:
+        """完美视图的负载估计 = busy_count + pending_count（整数计数相加）。"""
+        return float(self.busy_count() + self.pending_count())
 
     def next_completion(self) -> float:
         return self.busy[0][0] if self.busy else float("inf")
 
     def pending_n(self) -> float:
-        return float(len(self.pending))
+        return float(self.pending_count())
 
     def feat(self, now: float) -> PoolFeat:
         return feat_from_pool(self, now)
@@ -76,13 +94,13 @@ class _Pool:
             heapq.heappop(self.busy)
 
     def _start(self, task: Task, t: float):
-        svc = service_time(task, self.layer, self.busy_n() + 1)
+        svc = service_time(task, self.layer, self.busy_count() + 1)
         end = t + svc
         heapq.heappush(self.busy, (end, task.tid, task))
         self.out.append((task, self.layer, t, end))
 
     def offer(self, task: Task, t: float, order: str):
-        if self.busy_n() < self.slots:
+        if self.busy_count() < self.slots:
             self._start(task, t)
         else:
             self.pending.append(task)
@@ -95,7 +113,7 @@ class _Pool:
             self.pending.sort(key=lambda x: (x.arrival, x.tid))
 
     def dispatch(self, t: float, order: str):
-        while self.pending and self.busy_n() < self.slots:
+        while self.pending and self.busy_count() < self.slots:
             task = self.pending.pop(0)
             self._start(task, t)
 
@@ -112,20 +130,39 @@ class _PendingProxy:
 
 
 class _PoolView:
-    """对 _Pool 的延迟/噪声视图（A1.1）：只暴露决策者可见信息。"""
+    """对 _Pool 的延迟/噪声视图（A1.1）：只暴露决策者可见信息。
+
+    受限视图不提供真实 busy_count；只能使用可见的 busy_frac 与 pending。
+    load_estimate() 是策略侧的可见估计，不是真实整数计数。
+    """
 
     def __init__(self, pool, feat: PoolFeat, now: float):
-        self.slots = pool.slots
+        if int(pool.slots) <= 0:
+            raise ValueError(f"total_slots must be >= 1 for pool {pool.layer!r}")
+        self.slots = int(pool.slots)
         self.layer = pool.layer
         self._feat = feat
         self._now = float(now)
         self.pending = _PendingProxy(feat.pending)   # 仅供旧代码 len()；数值走 pending_n()
 
+    def busy_frac(self) -> float:
+        return float(self._feat.busy_frac)
+
+    def busy_count(self):
+        raise PermissionError("busy_count 在受限视图不可见；禁止从 busy_frac 反推真实整数")
+
     def busy_n(self):
-        return self._feat.busy_frac
+        raise AttributeError("busy_n() 已拆分；请使用 busy_frac() 或 load_estimate()")
 
     def pending_n(self):
         return self._feat.pending
+
+    def pending_count(self):
+        return self._feat.pending
+
+    def load_estimate(self) -> float:
+        """可见信息下的负载估计：busy_frac*slots + pending（非隐藏真实 busy_count）。"""
+        return float(self._feat.busy_frac) * self.slots + float(self._feat.pending)
 
     def next_completion(self):
         if self._feat.busy_frac <= 0:
