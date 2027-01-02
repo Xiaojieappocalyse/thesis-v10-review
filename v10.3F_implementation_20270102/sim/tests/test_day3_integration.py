@@ -20,7 +20,7 @@ from scenario_runner_v103f import (make_paired_e4_neutral, assert_pair_contract,
 from evaluate_v103f import evaluate_v103f, load_dqn_v103f
 from eval_v103f import make_ppo_policy_v103f
 from masked_dqn import MaskedDQN, masked_target_max
-from policy_context import PolicyContext, check_same_information_set
+from policy_context import PolicyContext, check_same_information_set, guard_decision
 
 
 def _task(tid=0, arrival=0.0, local=False, cloud=False, edge=(True, True), type_key="alarm"):
@@ -91,13 +91,14 @@ class TestD3_2(unittest.TestCase):
         edges, cloud = self._pools()
         legal, _m, _s = legal_layers(t, "E4", sm)
         self.assertNotIn("cloud", legal)
+        gt, ge, gc = guard_decision("Greedy", t, edges, cloud)
         pols = make_policies_v103f(seed=1, scenario="E4", state_model=sm)
         for name, fn in pols.items():
-            layer = fn(t, edges, cloud)
+            layer = fn(gt, ge, gc)
             self.assertNotEqual(layer, "cloud", name)
             self.assertIn(layer, legal, name)
         for name, fn in make_b3_policies_v103f(seed=1, scenario="E4", state_model=sm).items():
-            layer = fn(t, edges, cloud)
+            layer = fn(gt, ge, gc)
             self.assertNotEqual(layer, "cloud", name)
             self.assertIn(layer, legal, name)
 
@@ -115,7 +116,8 @@ class TestD3_2(unittest.TestCase):
         fn2 = make_ppo_policy_v103f(Never(meta), scenario="E4")
         t = _task(local=False, cloud=False, edge=(False, False))
         edges, cloud = self._pools()
-        self.assertIsNone(fn2(t, edges, cloud))
+        gt, ge, gc = guard_decision("Greedy", t, edges, cloud)
+        self.assertIsNone(fn2(gt, ge, gc))
 
     def test_masked_target_and_online(self):
         q = th.tensor([[10., 9., 8., 100.], [1., 2., 3., 4.]])
