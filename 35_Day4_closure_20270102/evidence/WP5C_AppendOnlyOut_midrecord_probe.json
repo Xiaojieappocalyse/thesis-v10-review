@@ -1,0 +1,92 @@
+{
+  "generated_at": "2027-01-02T13:44:53+08:00",
+  "target_sim_dir": "C:\\Users\\HP\\AppData\\Local\\Temp\\wp5_revision_isolated\\sim",
+  "probes": {
+    "middle_records_replace": {
+      "baseline_digest": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e",
+      "baseline_count": 3,
+      "baseline_busy_time": 3.0,
+      "digest_after": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e",
+      "digest_error": null,
+      "count_after": 3,
+      "count_error": null,
+      "iter_error": null,
+      "getitem_error": null,
+      "busy_time_after": 3.0,
+      "busy_time_error": null,
+      "digest_changed_or_blocked": false,
+      "blocked_on_any_access": false
+    },
+    "middle_records_index_assign": {
+      "baseline_digest": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e",
+      "baseline_count": 3,
+      "baseline_busy_time": 3.0,
+      "digest_after": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e",
+      "digest_error": null,
+      "count_after": 3,
+      "count_error": null,
+      "iter_error": null,
+      "getitem_error": null,
+      "busy_time_after": 3.0,
+      "busy_time_error": null,
+      "digest_changed_or_blocked": false,
+      "blocked_on_any_access": false
+    },
+    "middle_rows_index_assign": {
+      "baseline_digest": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e",
+      "baseline_count": 3,
+      "baseline_busy_time": 3.0,
+      "digest_after": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e",
+      "digest_error": null,
+      "count_after": 3,
+      "count_error": null,
+      "iter_error": null,
+      "getitem_error": null,
+      "busy_time_after": 3.0,
+      "busy_time_error": null,
+      "digest_changed_or_blocked": false,
+      "blocked_on_any_access": false
+    },
+    "middle_rows_replace": {
+      "baseline_digest": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e",
+      "baseline_count": 3,
+      "baseline_busy_time": 3.0,
+      "digest_after": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e",
+      "digest_error": null,
+      "count_after": 3,
+      "count_error": null,
+      "iter_error": null,
+      "getitem_error": null,
+      "busy_time_after": 3.0,
+      "busy_time_error": null,
+      "digest_changed_or_blocked": false,
+      "blocked_on_any_access": false
+    },
+    "tail_records_replace": {
+      "baseline_digest": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e",
+      "baseline_count": 3,
+      "baseline_busy_time": 3.0,
+      "digest_after": null,
+      "digest_error": "AssertionError: AppendOnlyOut history tail tampered",
+      "count_after": null,
+      "count_error": "AssertionError: AppendOnlyOut history tail tampered",
+      "iter_error": "AssertionError: AppendOnlyOut history tail tampered",
+      "getitem_error": "AssertionError: AppendOnlyOut history tail tampered",
+      "busy_time_after": null,
+      "busy_time_error": "AssertionError: AppendOnlyOut history tail tampered",
+      "digest_changed_or_blocked": true,
+      "blocked_on_any_access": true
+    }
+  },
+  "snapshot_probe": {
+    "blocked": false,
+    "out_sha256_base": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e",
+    "out_sha256_after": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e",
+    "equal": true
+  },
+  "reachability_static_check": {
+    "policy_context_mentions_out": true,
+    "policy_context_exposes_pool_out_attr": false
+  },
+  "env_source_sha256": "89d6e36cc9c498bda34f61255268adf9654ebc799955625615e73f30ad181ce4"
+}

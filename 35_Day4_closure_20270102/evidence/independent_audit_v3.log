@@ -1,0 +1,13 @@
+Day4 true-path audit v3 (commit-bound, dynamic-import, full module evidence)
+effective_commit=e10e141dcf837c4a5f130a7fd31e475b138e3226 binding_verified=True
+target_sim_dir=C:\Users\HP\AppData\Local\Temp\wp5_revision_isolated\sim
+commit_binding={"verified": true, "files_compared": 74, "expected_files": 74}
+required_modules=13 all_sim_modules=19
+static_rule: first_mask_diff_index=1 purity=True prefix=True post_action=True independent_ok=True
+edf: first_mask_diff_index=1 purity=True prefix=True post_action=True independent_ok=True
+greedy_ept: first_mask_diff_index=1 purity=True prefix=True post_action=True independent_ok=True
+B3-2: first_mask_diff_index=1 purity=True prefix=True post_action=True independent_ok=True
+PPO: first_mask_diff_index=1 purity=True prefix=True post_action=True independent_ok=True
+DQN: first_mask_diff_index=1 purity=True prefix=True post_action=True independent_ok=True
+divergence_probes={"static_rule": true, "greedy_ept": true, "PPO": true, "DQN": true}
+prefix_divergence_detected=True

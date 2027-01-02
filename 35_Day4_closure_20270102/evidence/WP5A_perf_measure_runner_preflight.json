@@ -1,0 +1,11 @@
+{
+  "generated_at": "2027-01-02T13:45:47+08:00",
+  "original_script": "E:\\临时\\26大四上\\毕业论文\\35_Day4收尾闭环_20270102\\evidence\\WP5A_original_perf_measure.py",
+  "original_script_sha256": "29d7134b03bb62f01f684b70ceb89a0f30b8b74fc50073f611e25247d54f7791",
+  "target_sim_dir": "C:\\Users\\HP\\AppData\\Local\\Temp\\wp5_revision_isolated\\sim",
+  "target_sim_dir_file_count": 74,
+  "target_env_sha256": "89d6e36cc9c498bda34f61255268adf9654ebc799955625615e73f30ad181ce4",
+  "target_runner_sha256": "ab9f982c6d08f53557cfc3c1cad2eeb3a1bb9bd351c9709e7f964b16e247d67d",
+  "layout_requirement": "perf_measure.py 与 sim/ 同级；原始脚本内容保持不变",
+  "executed": false
+}

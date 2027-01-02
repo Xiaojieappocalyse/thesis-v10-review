@@ -1,0 +1,10 @@
+DEF-PERF-01 AppendOnlyOut mid-record negative probe
+target_sim_dir=C:\Users\HP\AppData\Local\Temp\wp5_revision_isolated\sim
+env_sha256=89d6e36cc9c498bda34f61255268adf9654ebc799955625615e73f30ad181ce4
+middle_records_replace: digest_changed_or_blocked=False blocked_on_any_access=False digest_error=None busy_time=3.0
+middle_records_index_assign: digest_changed_or_blocked=False blocked_on_any_access=False digest_error=None busy_time=3.0
+middle_rows_index_assign: digest_changed_or_blocked=False blocked_on_any_access=False digest_error=None busy_time=3.0
+middle_rows_replace: digest_changed_or_blocked=False blocked_on_any_access=False digest_error=None busy_time=3.0
+tail_records_replace: digest_changed_or_blocked=True blocked_on_any_access=True digest_error=AssertionError: AppendOnlyOut history tail tampered busy_time=None
+snapshot_probe={"blocked": false, "out_sha256_base": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e", "out_sha256_after": "ba2faa87334402c85cd64f828b1b7bb3b44f078aeef7ee285d9364027bd48f9e", "equal": true}
+reachability={"policy_context_mentions_out": true, "policy_context_exposes_pool_out_attr": false}
