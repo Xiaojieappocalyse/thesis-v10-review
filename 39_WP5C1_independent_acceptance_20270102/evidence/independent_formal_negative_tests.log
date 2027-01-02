@@ -1,0 +1,21 @@
+test_T01_T02a_T03_legacy_names_and_structural_mutation_blocked (test_day4b_append_only_integrity.TestAppendOnlyOutFormalNegative.test_T01_T02a_T03_legacy_names_and_structural_mutation_blocked) ... ok
+test_T02b_single_slot_state_or_anchor_replacement_blocked (test_day4b_append_only_integrity.TestAppendOnlyOutFormalNegative.test_T02b_single_slot_state_or_anchor_replacement_blocked) ... ok
+test_T04_double_slot_copied_digest_forgery_T3_boundary (test_day4b_append_only_integrity.TestAppendOnlyOutFormalNegative.test_T04_double_slot_copied_digest_forgery_T3_boundary)
+T-04（T3 边界）：双槽同换 + 照抄摘要。 ... ok
+test_T05a_hasher_injection_all_entries (test_day4b_append_only_integrity.TestAppendOnlyOutFormalNegative.test_T05a_hasher_injection_all_entries) ... ok
+test_T05b_digest_field_mismatch_all_entries (test_day4b_append_only_integrity.TestAppendOnlyOutFormalNegative.test_T05b_digest_field_mismatch_all_entries) ... ok
+test_T05c_tail_and_record_row_inconsistency_all_entries (test_day4b_append_only_integrity.TestAppendOnlyOutFormalNegative.test_T05c_tail_and_record_row_inconsistency_all_entries) ... ok
+test_T05d_T05e_count_index_state_shape_all_entries (test_day4b_append_only_integrity.TestAppendOnlyOutFormalNegative.test_T05d_T05e_count_index_state_shape_all_entries) ... ok
+test_T06_real_pool_busy_time_and_runner_snapshot_blocked (test_day4b_append_only_integrity.TestAppendOnlyOutFormalNegative.test_T06_real_pool_busy_time_and_runner_snapshot_blocked) ... ok
+test_T11_chain_traversal_termination_and_structure (test_day4b_append_only_integrity.TestAppendOnlyOutFormalNegative.test_T11_chain_traversal_termination_and_structure) ... ok
+test_T07_digest_matches_legacy_many_appends (test_day4b_append_only_integrity.TestAppendOnlyOutFormalPositive.test_T07_digest_matches_legacy_many_appends) ... ok
+test_T07_empty_single_slice_consumer_semantics (test_day4b_append_only_integrity.TestAppendOnlyOutFormalPositive.test_T07_empty_single_slice_consumer_semantics) ... ok
+test_T08_append_atomicity_on_serialization_failure (test_day4b_append_only_integrity.TestAppendOnlyOutFormalPositive.test_T08_append_atomicity_on_serialization_failure) ... ok
+test_T08_failed_append_type_does_not_change_state (test_day4b_append_only_integrity.TestAppendOnlyOutFormalPositive.test_T08_failed_append_type_does_not_change_state) ... ok
+test_T09_iterator_materialized_semantics_and_len_strict (test_day4b_append_only_integrity.TestAppendOnlyOutFormalPositive.test_T09_iterator_materialized_semantics_and_len_strict) ... ok
+test_T12_task_tid_mutation_after_append_is_row_snapshot_semantics (test_day4b_append_only_integrity.TestAppendOnlyOutFormalPositive.test_T12_task_tid_mutation_after_append_is_row_snapshot_semantics) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.130s
+
+OK

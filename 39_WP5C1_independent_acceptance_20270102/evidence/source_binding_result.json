@@ -1,0 +1,52 @@
+{
+  "generated_at": "2027-01-02T14:44:39+08:00",
+  "step": "1_source_binding",
+  "checks": {
+    "head_equals_target": true,
+    "head_commit": "ad80c2f1e6bb1c00504fb0ebdb207938667a19b6",
+    "working_tree_clean": true,
+    "working_tree_status": "",
+    "impl_commit": "94d5b3d03aa20c31aa51f42f54f9b648d2e85ab8",
+    "impl_parent_equals_design_baseline": true,
+    "impl_changed_files": [
+      "v10.3F_implementation_20270102/SOURCE_MANIFEST_sha256.txt",
+      "v10.3F_implementation_20270102/sim/env.py",
+      "v10.3F_implementation_20270102/sim/tests/test_day4b_append_only_integrity.py",
+      "v10.3F_implementation_20270102/sim/tests/test_day4b_perf_ledger.py"
+    ],
+    "impl_scope_exact": true,
+    "evidence_changed_files": [
+      "38_WP5C1_implementation_20270102/WP5C1_DEF-PERF-01_实施报告_20270102.md",
+      "38_WP5C1_implementation_20270102/WP5C1_implementation_manifest_sha256.txt",
+      "38_WP5C1_implementation_20270102/evidence/WP5C1_full_tests.log",
+      "38_WP5C1_implementation_20270102/evidence/WP5C1_golden.log",
+      "38_WP5C1_implementation_20270102/evidence/WP5C1_implementation_binding.json",
+      "38_WP5C1_implementation_20270102/evidence/WP5C1_new_formal_tests.log",
+      "38_WP5C1_implementation_20270102/evidence/WP5C1_perf_ledger_tests.log",
+      "38_WP5C1_implementation_20270102/evidence/WP5C1_source_and_tests.patch",
+      "38_WP5C1_implementation_20270102/evidence/implementation_commit.txt",
+      "38_WP5C1_implementation_20270102/evidence/implementation_commit_stat.txt",
+      "38_WP5C1_implementation_20270102/evidence/perf_impl_check.log",
+      "38_WP5C1_implementation_20270102/evidence/perf_impl_check.py",
+      "38_WP5C1_implementation_20270102/evidence/perf_impl_check_N1000.log",
+      "38_WP5C1_implementation_20270102/evidence/perf_impl_check_N1000_notrace.log",
+      "38_WP5C1_implementation_20270102/evidence/perf_impl_check_N1000_notrace_result.json",
+      "38_WP5C1_implementation_20270102/evidence/perf_impl_check_N1000_result.json",
+      "38_WP5C1_implementation_20270102/evidence/perf_impl_check_N1000_reverse.log",
+      "38_WP5C1_implementation_20270102/evidence/perf_impl_check_N1000_reverse_result.json",
+      "38_WP5C1_implementation_20270102/evidence/perf_impl_check_result.json"
+    ],
+    "evidence_scope_only_38_dir": true,
+    "controlled_dir_unchanged_after_impl": true,
+    "manifest_entry_count": 99,
+    "manifest_entries_checked": 99,
+    "manifest_mismatches": [],
+    "manifest_all_match_isolated_tree_and_blob": true,
+    "sim_tracked_files": 75,
+    "sim_files_not_byte_identical_to_commit": [],
+    "sim_isolated_equals_commit_tree": true,
+    "sim_dir_arg": "C:\\Users\\HP\\AppData\\Local\\Temp\\wp5c1_independent_20270102\\repo\\v10.3F_implementation_20270102\\sim",
+    "isolated_repo_path": "C:\\Users\\HP\\AppData\\Local\\Temp\\wp5c1_independent_20270102\\repo",
+    "all_pass": true
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "generated_at": "2027-01-02T14:46:34+08:00",
+  "step_status": {
+    "1_source_binding": "passed_in_isolated_clone",
+    "2_formal_negative_tests": "passed_in_isolated_clone",
+    "3_full_regression_and_golden": "passed_in_isolated_clone",
+    "4_six_policy_path_audit_v3": "passed_in_isolated_clone",
+    "5_wp5d_performance_retest": "not_started_B_budget_unsigned",
+    "6_b_class_budget_signoff": "blocked_unsigned",
+    "independent_responsible_party_signoff": "not_signed"
+  },
+  "baseline": {
+    "fixed_commit": "ad80c2f1e6bb1c00504fb0ebdb207938667a19b6",
+    "implementation_commit": "94d5b3d03aa20c31aa51f42f54f9b648d2e85ab8",
+    "upstream_remote_main_at_check": "ad80c2f1e6bb1c00504fb0ebdb207938667a19b6\trefs/heads/main",
+    "isolated_clone_path": "C:\\Users\\HP\\AppData\\Local\\Temp\\wp5c1_independent_20270102\\repo",
+    "isolated_head": "ad80c2f1e6bb1c00504fb0ebdb207938667a19b6"
+  },
+  "environment": {
+    "python": "3.14.3 Windows-11-10.0.26200-SP0",
+    "git": "git version 2.55.0.windows.3"
+  },
+  "source_binding": {
+    "all_pass": true,
+    "manifest_entries": 99,
+    "manifest_mismatches": 0,
+    "sim_tracked_files": 75,
+    "sim_not_identical": 0,
+    "impl_changed_files": [
+      "v10.3F_implementation_20270102/SOURCE_MANIFEST_sha256.txt",
+      "v10.3F_implementation_20270102/sim/env.py",
+      "v10.3F_implementation_20270102/sim/tests/test_day4b_append_only_integrity.py",
+      "v10.3F_implementation_20270102/sim/tests/test_day4b_perf_ledger.py"
+    ],
+    "evidence_files_count": 19
+  },
+  "v3_path_audit": {
+    "commit_binding_verified": true,
+    "binding": {
+      "verified": true,
+      "commit": "ad80c2f1e6bb1c00504fb0ebdb207938667a19b6",
+      "repo": "C:\\Users\\HP\\AppData\\Local\\Temp\\wp5c1_independent_20270102\\repo",
+      "tree_prefix": "v10.3F_implementation_20270102/sim/",
+      "expected_files": 75,
+      "actual_files": 75,
+      "files_compared": 75,
+      "mismatch": [],
+      "missing": []
+    },
+    "summary": {
+      "B3-2": {
+        "first_mask_diff_index": 1,
+        "first_mask_diff_task_id": 1,
+        "prefix_equal": true,
+        "pre_post_hash_prefix_equal": true,
+        "prefix_events_checked": 1,
+        "hash_checked_events": 3,
+        "physical_mask_xor_zero": true,
+        "policy_purity_ok": true,
+        "post_action_hash_ok": true,
+        "mask_diff_only_business": true,
+        "events": 4
+      },
+      "DQN": {
+        "first_mask_diff_index": 1,
+        "first_mask_diff_task_id": 1,
+        "prefix_equal": true,
+        "pre_post_hash_prefix_equal": true,
+        "prefix_events_checked": 1,
+        "hash_checked_events": 3,
+        "physical_mask_xor_zero": true,
+        "policy_purity_ok": true,
+        "post_action_hash_ok": true,
+        "mask_diff_only_business": true,
+        "events": 4
+      },
+      "PPO": {
+        "first_mask_diff_index": 1,
+        "first_mask_diff_task_id": 1,
+        "prefix_equal": true,
+        "pre_post_hash_prefix_equal": true,
+        "prefix_events_checked": 1,
+        "hash_checked_events": 3,
+        "physical_mask_xor_zero": true,
+        "policy_purity_ok": true,
+        "post_action_hash_ok": true,
+        "mask_diff_only_business": true,
+        "events": 4
+      },
+      "edf": {
+        "first_mask_diff_index": 1,
+        "first_mask_diff_task_id": 1,
+        "prefix_equal": true,
+        "pre_post_hash_prefix_equal": true,
+        "prefix_events_checked": 1,
+        "hash_checked_events": 3,
+        "physical_mask_xor_zero": true,
+        "policy_purity_ok": true,
+        "post_action_hash_ok": true,
+        "mask_diff_only_business": true,
+        "events": 4
+      },
+      "greedy_ept": {
+        "first_mask_diff_index": 1,
+        "first_mask_diff_task_id": 1,
+        "prefix_equal": true,
+        "pre_post_hash_prefix_equal": true,
+        "prefix_events_checked": 1,
+        "hash_checked_events": 3,
+        "physical_mask_xor_zero": true,
+        "policy_purity_ok": true,
+        "post_action_hash_ok": true,
+        "mask_diff_only_business": true,
+        "events": 4
+      },
+      "static_rule": {
+        "first_mask_diff_index": 1,
+        "first_mask_diff_task_id": 1,
+        "prefix_equal": true,
+        "pre_post_hash_prefix_equal": true,
+        "prefix_events_checked": 1,
+        "hash_checked_events": 3,
+        "physical_mask_xor_zero": true,
+        "policy_purity_ok": true,
+        "post_action_hash_ok": true,
+        "mask_diff_only_business": true,
+        "events": 4
+      }
+    },
+    "independent_replay_check": {
+      "static_rule": true,
+      "edf": true,
+      "greedy_ept": true,
+      "B3-2": true,
+      "PPO": true,
+      "DQN": true
+    },
+    "divergence_probes": {
+      "static_rule": true,
+      "greedy_ept": true,
+      "PPO": true,
+      "DQN": true
+    },
+    "prefix_divergence_detected": true
+  }
+}

@@ -1,0 +1,7 @@
+WP5-C1 independent reverification step 1: source binding
+target_commit=ad80c2f1e6bb1c00504fb0ebdb207938667a19b6 isolated_head=ad80c2f1e6bb1c00504fb0ebdb207938667a19b6 clean=True
+impl_commit=94d5b3d03aa20c31aa51f42f54f9b648d2e85ab8 impl_scope_exact=True files=['v10.3F_implementation_20270102/SOURCE_MANIFEST_sha256.txt', 'v10.3F_implementation_20270102/sim/env.py', 'v10.3F_implementation_20270102/sim/tests/test_day4b_append_only_integrity.py', 'v10.3F_implementation_20270102/sim/tests/test_day4b_perf_ledger.py']
+evidence_files=19 only_38_dir=True controlled_unchanged=True
+manifest_entries=99 checked=99 mismatches=0
+sim_tracked_files=75 not_identical=0
+all_pass=True
