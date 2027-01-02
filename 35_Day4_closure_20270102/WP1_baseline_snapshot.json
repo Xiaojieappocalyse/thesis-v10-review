@@ -1,0 +1,115 @@
+{
+  "closure_baseline_commit": "a29aa636f12be6c665ddd2a27e49c4a330fc7537",
+  "original_day4_acceptance_commit": "32f73179b1a08b7b3230c6ef0890d981b7864537",
+  "day4perf_implementation_commit": "ebd9dec38592aabef94ef4493b4a53db5e9fcd67",
+  "captured_at": "2027-01-02T13:29:34+08:00",
+  "remote_head": "a29aa636f12be6c665ddd2a27e49c4a330fc7537",
+  "local_git_head_at_workspace": "e123513d130e913c4e665850d1af9944b1b78e5e",
+  "manifest_path": "v10.3F_implementation_20270102/SOURCE_MANIFEST_sha256.txt",
+  "acceptance_materials": [
+    {
+      "repo_path": "34_Day4_acceptance_20270102/Day4_PERF_实施证据_20270102.md",
+      "bytes_lf": 7289,
+      "sha256_lf": "a0f85b8ffd8c8c1a09c9363220896d2fdc0d4cfcfeabe6407eebc935b3b490db",
+      "local_crlf_count": 0,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/Day4_PERF_最小技术方案_待审查.md",
+      "bytes_lf": 10391,
+      "sha256_lf": "b0adc7701e8bcdad9879c3c208f06900bb7a1b302bec84ccb520626ae7f5462c",
+      "local_crlf_count": 0,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/Day4_独立验收报告_20270102.md",
+      "bytes_lf": 9484,
+      "sha256_lf": "35b0f8bf7e0ec0e0a89dfca1ccd0193042e8fd03f4418c9d20add47125557c0d",
+      "local_crlf_count": 0,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/evidence/acceptance_boundary_tests.log",
+      "bytes_lf": 1608,
+      "sha256_lf": "ae7d872419c691d9a13aac477cc6e4b1ff358f4c0b35bd74e57428046cae7630",
+      "local_crlf_count": 15,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/evidence/acceptance_full_tests.log",
+      "bytes_lf": 15360,
+      "sha256_lf": "39d2943cc0d09873be0b38397d9ac600c689373f55fe5d4a09ce3d775bc404f9",
+      "local_crlf_count": 133,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/evidence/Day4_PERF_PostAction_SourceProof.md",
+      "bytes_lf": 4140,
+      "sha256_lf": "7220729e989be7f3bee93f63fffd5b03437bb583c051f873678dffaec077cfba",
+      "local_crlf_count": 0,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/evidence/independent_audit.log",
+      "bytes_lf": 5402,
+      "sha256_lf": "d761ec111dd6a646db19a8d60b3d36e0ef7ef8c933d2bac76452a6e860fecc3a",
+      "local_crlf_count": 179,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/evidence/independent_audit_result.json",
+      "bytes_lf": 5402,
+      "sha256_lf": "d761ec111dd6a646db19a8d60b3d36e0ef7ef8c933d2bac76452a6e860fecc3a",
+      "local_crlf_count": 179,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/evidence/perf_measure.log",
+      "bytes_lf": 900,
+      "sha256_lf": "6d4ab2e92e2a04b883a4bfc84e06185b7f053f3fa86e3dc14b7257144911dad2",
+      "local_crlf_count": 7,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/evidence/perf_measure_day4perf.log",
+      "bytes_lf": 818,
+      "sha256_lf": "d451f15ba2f6afed18ed5d5a4dd76943e03f44045100e81b329a4b0264741fee",
+      "local_crlf_count": 6,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/evidence/perf_measure_day4perf.py",
+      "bytes_lf": 5173,
+      "sha256_lf": "d80911b062b8a3438bb1cc9b9df59181db3d09a08bd073051dd27a2c5e2f70f7",
+      "local_crlf_count": 0,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/evidence/perf_measure_day4perf_result.json",
+      "bytes_lf": 2668,
+      "sha256_lf": "ac40aaf9cb0de7f2a509af7479b48403ee85fa69c918c605f80961347be3e51d",
+      "local_crlf_count": 100,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/evidence/perf_measure_result.json",
+      "bytes_lf": 3610,
+      "sha256_lf": "77b54f6db79c6fd9be39b508cb2504b8825ac8f9ca7f01e326d763c867292264",
+      "local_crlf_count": 140,
+      "equals_remote_lf": true
+    },
+    {
+      "repo_path": "34_Day4_acceptance_20270102/evidence/version_lock_verification.json",
+      "bytes_lf": 2095,
+      "sha256_lf": "97c2c5f0e818ab5df3589ced80564747d8e414c3ec6d44e68e8ef4736b230736",
+      "local_crlf_count": 0,
+      "equals_remote_lf": true
+    }
+  ],
+  "manifest_entries": 98,
+  "manifest_sha256": "36684c1c90ba0dd39d9d1606210ecf0979b6b2b102e6caecb5a9b3c6263d1749",
+  "manifest_blob_mismatch": 0,
+  "local_controlled_mismatch": 0,
+  "acceptance_material_count": 14,
+  "acceptance_materials_lf_mismatch": 0
+}
