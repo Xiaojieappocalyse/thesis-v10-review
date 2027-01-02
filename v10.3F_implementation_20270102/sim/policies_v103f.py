@@ -7,11 +7,14 @@ from policies import _ept, nearest_edge
 from business_mask import final_mask, legal_actions
 from obs_v103f import scenario_obs_state
 from rng_keyed import keyed_uniform
+from policy_context import require_guarded
 
 LAYERS = ("local", "edge1", "edge2", "cloud")
 
 
-def legal_layers(task, scenario, state_model=None):
+def legal_layers(task, scenario, state_model=None, edges=None, cloud=None):
+    if edges is not None and cloud is not None:
+        require_guarded(task, edges, cloud)
     state = scenario_obs_state(scenario, state_model, task.arrival)
     mask = final_mask(task, scenario=scenario, state=state)
     return [LAYERS[i] for i in legal_actions(mask)], mask, state
@@ -32,14 +35,16 @@ def make_policies_v103f(seed=0, scenario="E4", state_model=None):
     rng = random.Random(seed + 12345)
 
     def greedy(task, edges, cloud):
-        legal, _m, _s = legal_layers(task, scenario, state_model)
+        require_guarded(task, edges, cloud)
+        legal, _m, _s = legal_layers(task, scenario, state_model, edges, cloud)
         if not legal:
             return None
         e, c = _loads(edges, cloud)
         return min(legal, key=lambda L: _ept(task, L, e, c))
 
     def static(task, edges, cloud):
-        legal, _m, _s = legal_layers(task, scenario, state_model)
+        require_guarded(task, edges, cloud)
+        legal, _m, _s = legal_layers(task, scenario, state_model, edges, cloud)
         if not legal:
             return None
         pref = ("local",) if task.local_rule_ok else (("cloud",) if task.type_key == "qa" else (nearest_edge(task),))
@@ -47,7 +52,8 @@ def make_policies_v103f(seed=0, scenario="E4", state_model=None):
         return _pick_first_legal(preference, legal)
 
     def nearest(task, edges, cloud):
-        legal, _m, _s = legal_layers(task, scenario, state_model)
+        require_guarded(task, edges, cloud)
+        legal, _m, _s = legal_layers(task, scenario, state_model, edges, cloud)
         if not legal:
             return None
         pref = ("local", nearest_edge(task)) if task.local_rule_ok else (nearest_edge(task),)
@@ -79,8 +85,9 @@ class B3Policy:
         self.last_event = {}
 
     def __call__(self, task, edges, cloud):
+        require_guarded(task, edges, cloud)
         base_layer = self.base(task, edges, cloud)
-        legal, mask, state = legal_layers(task, self.scenario, self.state_model)
+        legal, mask, state = legal_layers(task, self.scenario, self.state_model, edges, cloud)
         event = {"requested": base_layer, "executed": base_layer, "forced_fallback": False,
                  "b3_intervened": False, "b3_variant": f"B3-{self.variant}"}
         if base_layer is None:
