@@ -171,6 +171,55 @@ def assert_intervention_boundary(audit):
     return True
 
 
+def policy_path_audit(tasks, policies_e4, policies_neu, state_model):
+    """D4 P0-3：覆盖多类策略的实际执行路径审计。
+
+    对每类策略分别在 E4/E4-neutral 上运行；检查：
+    - 每任务 mask 差异只在 business 位；
+    - 在首次 mask 差异之前，两臂事件（请求/执行/回退/未服务）必须一致；
+    - 首次 mask 差异之后允许轨迹因历史状态不同而不同（属于干预结果，不要求相同）。
+    """
+    ordered = sorted(tasks, key=lambda x: (x.arrival, x.tid))
+    summary = {}
+    for name in sorted(policies_e4):
+        if name not in policies_neu:
+            raise KeyError(f"missing neutral policy: {name}")
+        _, _, ev4 = run_policy_v103f(ordered, policies_e4[name], scenario="E4",
+                                     state_model=state_model, policy_name=name, seed=1)
+        _, _, evn = run_policy_v103f(ordered, policies_neu[name], scenario="E4-neutral",
+                                     state_model=state_model, policy_name=name, seed=1)
+        if len(ev4) != len(evn) or len(ev4) != len(ordered):
+            raise AssertionError(f"{name}: event count mismatch")
+        first_diff = None
+        mask_diff_ok = True
+        prefix_ok = True
+        for i, (a, b, task) in enumerate(zip(ev4, evn, ordered)):
+            ma = np.asarray(a["action_mask"], dtype=bool)
+            mb = np.asarray(b["action_mask"], dtype=bool)
+            biz = business_mask(task, "E4") ^ business_mask(task, "E4-neutral")
+            if np.any((ma ^ mb) & ~biz):
+                mask_diff_ok = False
+            if not np.array_equal(ma, mb) and first_diff is None:
+                first_diff = i
+            if first_diff is None:
+                for key in ("requested_action", "executed_action",
+                            "forced_fallback", "unserved"):
+                    if a[key] != b[key]:
+                        prefix_ok = False
+        if not mask_diff_ok:
+            raise AssertionError(f"{name}: mask diff outside business bits")
+        if not prefix_ok:
+            raise AssertionError(f"{name}: policy events diverge before first mask diff")
+        if first_diff is None:
+            raise AssertionError(f"{name}: no business mask diff found in paired tasks")
+        summary[name] = {"first_mask_diff_index": first_diff,
+                         "first_mask_diff_task_id": ordered[first_diff].tid,
+                         "prefix_equal": prefix_ok,
+                         "mask_diff_only_business": mask_diff_ok,
+                         "events": len(ev4)}
+    return summary
+
+
 def _event_record(task, t, policy_name, scenario, mask, requested, executed,
                   forced_fallback, rejection_reason, unserved, state,
                   seed=0, episode_id=0, simulation_step=0):
