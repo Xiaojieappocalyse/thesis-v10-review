@@ -15,7 +15,7 @@ TASK_VISIBLE = (
 )
 POOL_VISIBLE = (
     "pool.layer", "pool.slots", "pool.busy_frac", "pool.pending",
-    "pool.min_avail_rel", "pool.load_estimate",
+    "pool.min_avail_rel", "pool.load_estimate", "pool.feat",
 )
 STATE_VISIBLE = ("state.t", "state.load_index", "state.grid_load_level",
                  "state.fault_state", "state.state")
@@ -64,6 +64,47 @@ class PolicyContext:
 
     def visible_fields(self):
         return tuple(sorted(k for k, v in self.permissions.items() if v == "visible"))
+
+
+class GuardedTask:
+    """策略可见任务代理：未授权字段访问直接抛 PermissionError。"""
+    def __init__(self, task, ctx: PolicyContext):
+        object.__setattr__(self, "_task", task)
+        object.__setattr__(self, "_ctx", ctx)
+
+    def __getattr__(self, name):
+        self._ctx.require("task." + name)
+        return getattr(self._task, name)
+
+    def __setattr__(self, name, value):
+        raise AttributeError("策略上下文中的任务为只读代理")
+
+    def __repr__(self):
+        return f"GuardedTask({self._ctx.policy_name})"
+
+
+class GuardedPool:
+    """策略可见池代理：仅暴露 context 允许的字段/方法。"""
+    def __init__(self, pool, ctx: PolicyContext):
+        object.__setattr__(self, "_pool", pool)
+        object.__setattr__(self, "_ctx", ctx)
+
+    def __getattr__(self, name):
+        field = "pool." + name
+        if not self._ctx.can_access(field):
+            raise PermissionError(f"{self._ctx.policy_name} 无权访问池字段 {field!r}")
+        return getattr(self._pool, name)
+
+    def __setattr__(self, name, value):
+        raise AttributeError("策略上下文中的池为只读代理")
+
+    def __repr__(self):
+        return f"GuardedPool({self._ctx.policy_name})"
+
+
+def guard_decision(policy_name, task, edges, cloud):
+    ctx = PolicyContext(policy_name)
+    return GuardedTask(task, ctx), [GuardedPool(p, ctx) for p in edges], GuardedPool(cloud, ctx)
 
 
 def check_same_information_set(policies):
