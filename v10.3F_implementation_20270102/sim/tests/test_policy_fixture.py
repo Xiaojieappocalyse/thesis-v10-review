@@ -115,16 +115,19 @@ def make_raising_fixture(identity, message="deliberate policy failure"):
 FUTURE_TASK_PHYSICAL_FIELDS = frozenset({"cloud_net", "deadline", "data_bytes"})
 
 
-def make_future_task_mutating_fixture(identity, tasks, target_tid, field, value):
+def make_future_task_mutating_fixture(identity, tasks, target_tid, field, value,
+                                      *, raise_after=False):
     """受控攻击夹具：策略闭包通过共享任务列表引用修改未来任务的物理字段。
 
     用于验证 tasks_physical_sha256 必须在每次快照时按真实任务列表重算，
     不能把 runner 启动时的静态哈希当作动态状态证明。
+    raise_after=True 时在真实篡改后主动抛 RuntimeError，覆盖异常退出路径。
     """
     if field not in FUTURE_TASK_PHYSICAL_FIELDS:
         raise ValueError(f"unsupported future task physical field: {field!r}")
     canon = resolve_policy_context(identity)
-    key = ("mutate_future_task", canon, id(tasks), int(target_tid), field, value)
+    key = ("mutate_future_task", canon, id(tasks), int(target_tid), field,
+           value, bool(raise_after))
     if key in _FIXTURE_CACHE:
         return _FIXTURE_CACHE[key]
 
@@ -132,6 +135,9 @@ def make_future_task_mutating_fixture(identity, tasks, target_tid, field, value)
         for task in tasks:
             if task.tid == target_tid:
                 setattr(task, field, value)
+                if raise_after:
+                    raise RuntimeError(
+                        "deliberate policy failure after future task mutation")
                 return "edge1"
         raise RuntimeError(f"target future task {target_tid} not found")
 

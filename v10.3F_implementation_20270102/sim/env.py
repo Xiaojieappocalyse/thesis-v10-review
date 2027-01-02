@@ -7,7 +7,9 @@
   云端：多槽位 + 双程 WAN RTT + 输出长度 ×1.2。
   本地：仅轻量规则（固定延迟，无需槽位）。
 """
+import hashlib
 import heapq
+import json
 import config as C
 from generator import Task
 from obs_view import PoolFeat, feat_from_pool
@@ -51,6 +53,77 @@ def energy_use(task: Task, layer: str, svc: float) -> float:
     return C.P_TX * tx + C.P_EDGE[layer] * (svc - tx)
 
 
+class AppendOnlyOut:
+    """仅追加完成记录，并维护与规范化 JSON SHA256 等价的流式摘要。
+
+    - 不暴露内部 list；禁止属性赋值、索引赋值与切片赋值；记录为不可变 tuple；
+    - append() 原子追加记录并更新流式摘要，摘要等价于
+      _canonical_json_sha256([[int(tid), str(layer), round(s, 9), round(e, 9)], ...])；
+    - digest() 做 O(1) 尾记录与长度一致性校验，发现底层存储被替换时立即报错；
+    - __len__ / __iter__ / __getitem__ / busy_time() 消费者行为与原 list 一致。
+    """
+    __slots__ = ("__records", "__rows", "__hasher", "__count", "__last_row")
+
+    def __init__(self):
+        object.__setattr__(self, "_AppendOnlyOut__records", [])
+        object.__setattr__(self, "_AppendOnlyOut__rows", [])
+        object.__setattr__(self, "_AppendOnlyOut__hasher", hashlib.sha256(b"["))
+        object.__setattr__(self, "_AppendOnlyOut__count", 0)
+        object.__setattr__(self, "_AppendOnlyOut__last_row", None)
+
+    def __setattr__(self, name, value):
+        raise AttributeError("AppendOnlyOut is append-only; attribute assignment is forbidden")
+
+    def append(self, rec):
+        if not isinstance(rec, tuple) or len(rec) != 4:
+            raise TypeError("AppendOnlyOut.append expects (task, layer, start, end) tuple")
+        task, layer, start, end = rec
+        row = (int(task.tid), str(layer), round(float(start), 9), round(float(end), 9))
+        row_bytes = json.dumps(list(row), ensure_ascii=False, sort_keys=True,
+                               separators=(",", ":"), default=str).encode("utf-8")
+        hasher = self.__hasher
+        if self.__count:
+            hasher.update(b",")
+        hasher.update(row_bytes)
+        self.__records.append((task, str(layer), float(start), float(end)))
+        self.__rows.append(row)
+        object.__setattr__(self, "_AppendOnlyOut__last_row", row)
+        object.__setattr__(self, "_AppendOnlyOut__count", self.__count + 1)
+
+    def _verify_integrity(self):
+        if (len(self.__records) != self.__count
+                or len(self.__rows) != self.__count):
+            raise AssertionError("AppendOnlyOut history length tampered")
+        if self.__count:
+            rec = self.__records[-1]
+            tail = (int(rec[0].tid), str(rec[1]),
+                    round(float(rec[2]), 9), round(float(rec[3]), 9))
+            if tail != self.__last_row or self.__rows[-1] != self.__last_row:
+                raise AssertionError("AppendOnlyOut history tail tampered")
+
+    @property
+    def out_count(self) -> int:
+        self._verify_integrity()
+        return self.__count
+
+    def out_digest(self) -> str:
+        self._verify_integrity()
+        hasher = self.__hasher.copy()
+        hasher.update(b"]")
+        return hasher.hexdigest()
+
+    def __len__(self):
+        return self.__count
+
+    def __iter__(self):
+        self._verify_integrity()
+        return iter(self.__records)
+
+    def __getitem__(self, idx):
+        self._verify_integrity()
+        return self.__records[idx]
+
+
 class _Pool:
     def __init__(self, slots: int, layer: str):
         if int(slots) <= 0:
@@ -59,7 +132,7 @@ class _Pool:
         self.layer = layer
         self.busy = []      # heap: (end, tid, task)
         self.pending = []   # 排队任务
-        self.out = []       # (task, layer, start, end)
+        self.out = AppendOnlyOut()  # (task, layer, start, end)，仅追加 + 流式摘要
 
     def busy_count(self) -> int:
         """当前实际占用槽位数（整数，0..total_slots）。"""

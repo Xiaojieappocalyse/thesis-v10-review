@@ -1,0 +1,6 @@
+N=  10 | False   0.042s     0.05MB | True   0.055s     0.14MB | snap_mean=    849.4B out_share=36.85% events_total=  0.008MB hash_eq=True
+N= 100 | False   0.456s     0.10MB | True   0.788s     1.18MB | snap_mean=    856.8B out_share=36.62% events_total=  0.082MB hash_eq=True
+N=1000 | False  41.422s     0.60MB | True  57.163s    12.88MB | snap_mean=    914.2B out_share=34.50% events_total=  0.872MB hash_eq=True
+N=1500 | False  62.483s     0.88MB | True 106.312s    18.81MB | snap_mean=    900.9B out_share=35.04% events_total=  1.289MB hash_eq=True
+component: {'reps': 300, 'ledger_digest_ms_per_call': 4.8871, 'legacy_tasks_physical_hash_ms_per_call': 8.0995, 'new_full_snapshot_ms_per_call': 3.3094}
+SAVED E:\临时\26大四上\毕业论文\34_Day4最终验收_20270102\evidence\perf_measure_day4perf_result.json

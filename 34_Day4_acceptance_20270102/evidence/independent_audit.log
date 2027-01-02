@@ -1,0 +1,179 @@
+{
+  "commit": "32f73179b1a08b7b3230c6ef0890d981b7864537",
+  "policy_path_audit_summary": {
+    "B3-2": {
+      "first_mask_diff_index": 1,
+      "first_mask_diff_task_id": 1,
+      "prefix_equal": true,
+      "pre_post_hash_prefix_equal": true,
+      "prefix_events_checked": 1,
+      "hash_checked_events": 3,
+      "physical_mask_xor_zero": true,
+      "policy_purity_ok": true,
+      "post_action_hash_ok": true,
+      "mask_diff_only_business": true,
+      "events": 4
+    },
+    "DQN": {
+      "first_mask_diff_index": 1,
+      "first_mask_diff_task_id": 1,
+      "prefix_equal": true,
+      "pre_post_hash_prefix_equal": true,
+      "prefix_events_checked": 1,
+      "hash_checked_events": 3,
+      "physical_mask_xor_zero": true,
+      "policy_purity_ok": true,
+      "post_action_hash_ok": true,
+      "mask_diff_only_business": true,
+      "events": 4
+    },
+    "PPO": {
+      "first_mask_diff_index": 1,
+      "first_mask_diff_task_id": 1,
+      "prefix_equal": true,
+      "pre_post_hash_prefix_equal": true,
+      "prefix_events_checked": 1,
+      "hash_checked_events": 3,
+      "physical_mask_xor_zero": true,
+      "policy_purity_ok": true,
+      "post_action_hash_ok": true,
+      "mask_diff_only_business": true,
+      "events": 4
+    },
+    "edf": {
+      "first_mask_diff_index": 1,
+      "first_mask_diff_task_id": 1,
+      "prefix_equal": true,
+      "pre_post_hash_prefix_equal": true,
+      "prefix_events_checked": 1,
+      "hash_checked_events": 3,
+      "physical_mask_xor_zero": true,
+      "policy_purity_ok": true,
+      "post_action_hash_ok": true,
+      "mask_diff_only_business": true,
+      "events": 4
+    },
+    "greedy_ept": {
+      "first_mask_diff_index": 1,
+      "first_mask_diff_task_id": 1,
+      "prefix_equal": true,
+      "pre_post_hash_prefix_equal": true,
+      "prefix_events_checked": 1,
+      "hash_checked_events": 3,
+      "physical_mask_xor_zero": true,
+      "policy_purity_ok": true,
+      "post_action_hash_ok": true,
+      "mask_diff_only_business": true,
+      "events": 4
+    },
+    "static_rule": {
+      "first_mask_diff_index": 1,
+      "first_mask_diff_task_id": 1,
+      "prefix_equal": true,
+      "pre_post_hash_prefix_equal": true,
+      "prefix_events_checked": 1,
+      "hash_checked_events": 3,
+      "physical_mask_xor_zero": true,
+      "policy_purity_ok": true,
+      "post_action_hash_ok": true,
+      "mask_diff_only_business": true,
+      "events": 4
+    }
+  },
+  "independent_replay_check": {
+    "static_rule": {
+      "first_diff_index": 1,
+      "first_diff_task_id": 1,
+      "physical_mask_xor_zero": true,
+      "mask_diff_only_business": true,
+      "policy_purity_ok": true,
+      "prefix_events": 1,
+      "prefix_state_equal": true,
+      "post_action_events_checked": 3,
+      "post_action_ok": true,
+      "ok": true
+    },
+    "edf": {
+      "first_diff_index": 1,
+      "first_diff_task_id": 1,
+      "physical_mask_xor_zero": true,
+      "mask_diff_only_business": true,
+      "policy_purity_ok": true,
+      "prefix_events": 1,
+      "prefix_state_equal": true,
+      "post_action_events_checked": 3,
+      "post_action_ok": true,
+      "ok": true
+    },
+    "greedy_ept": {
+      "first_diff_index": 1,
+      "first_diff_task_id": 1,
+      "physical_mask_xor_zero": true,
+      "mask_diff_only_business": true,
+      "policy_purity_ok": true,
+      "prefix_events": 1,
+      "prefix_state_equal": true,
+      "post_action_events_checked": 3,
+      "post_action_ok": true,
+      "ok": true
+    },
+    "B3-2": {
+      "first_diff_index": 1,
+      "first_diff_task_id": 1,
+      "physical_mask_xor_zero": true,
+      "mask_diff_only_business": true,
+      "policy_purity_ok": true,
+      "prefix_events": 1,
+      "prefix_state_equal": true,
+      "post_action_events_checked": 3,
+      "post_action_ok": true,
+      "ok": true
+    },
+    "PPO": {
+      "first_diff_index": 1,
+      "first_diff_task_id": 1,
+      "physical_mask_xor_zero": true,
+      "mask_diff_only_business": true,
+      "policy_purity_ok": true,
+      "prefix_events": 1,
+      "prefix_state_equal": true,
+      "post_action_events_checked": 3,
+      "post_action_ok": true,
+      "ok": true
+    },
+    "DQN": {
+      "first_diff_index": 1,
+      "first_diff_task_id": 1,
+      "physical_mask_xor_zero": true,
+      "mask_diff_only_business": true,
+      "policy_purity_ok": true,
+      "prefix_events": 1,
+      "prefix_state_equal": true,
+      "post_action_events_checked": 3,
+      "post_action_ok": true,
+      "ok": true
+    }
+  },
+  "physical_divergence_negative_probes": {
+    "static_rule": {
+      "detected": true,
+      "error": "static_rule: post-action comparison attempted after pre-action physical state already diverged (task_id=1, index=1)"
+    },
+    "greedy_ept": {
+      "detected": true,
+      "error": "greedy_ept: post-action comparison attempted after pre-action physical state already diverged (task_id=1, index=1)"
+    },
+    "PPO": {
+      "detected": true,
+      "error": "PPO: post-action comparison attempted after pre-action physical state already diverged (task_id=1, index=1)"
+    },
+    "DQN": {
+      "detected": true,
+      "error": "DQN: post-action comparison attempted after pre-action physical state already diverged (task_id=1, index=1)"
+    }
+  },
+  "prefix_physical_divergence_probe": {
+    "detected": true,
+    "error": "static_rule: physical state hash diverges before first mask diff"
+  }
+}

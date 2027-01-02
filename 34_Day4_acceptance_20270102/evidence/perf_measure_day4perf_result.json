@@ -1,0 +1,100 @@
+{
+  "10": {
+    "false": {
+      "collect_events": false,
+      "elapsed_s": 0.0416,
+      "peak_mem_mb": 0.049,
+      "events": 0,
+      "out_records": 10
+    },
+    "true": {
+      "collect_events": true,
+      "elapsed_s": 0.0553,
+      "peak_mem_mb": 0.145,
+      "events": 10,
+      "out_records": 10,
+      "single_event_snapshot_bytes_mean": 849.4,
+      "single_event_snapshot_bytes_max": 873,
+      "pools_out_bytes_mean": 313.0,
+      "pools_out_bytes_max": 313,
+      "pools_out_share_pct": 36.85,
+      "all_events_snapshot_total_mb": 0.008,
+      "tasks_physical_hash_matches_legacy": true
+    }
+  },
+  "100": {
+    "false": {
+      "collect_events": false,
+      "elapsed_s": 0.4557,
+      "peak_mem_mb": 0.097,
+      "events": 0,
+      "out_records": 100
+    },
+    "true": {
+      "collect_events": true,
+      "elapsed_s": 0.7881,
+      "peak_mem_mb": 1.178,
+      "events": 100,
+      "out_records": 100,
+      "single_event_snapshot_bytes_mean": 856.8,
+      "single_event_snapshot_bytes_max": 904,
+      "pools_out_bytes_mean": 313.8,
+      "pools_out_bytes_max": 314,
+      "pools_out_share_pct": 36.62,
+      "all_events_snapshot_total_mb": 0.082,
+      "tasks_physical_hash_matches_legacy": true
+    }
+  },
+  "1000": {
+    "false": {
+      "collect_events": false,
+      "elapsed_s": 41.4224,
+      "peak_mem_mb": 0.596,
+      "events": 0,
+      "out_records": 1000
+    },
+    "true": {
+      "collect_events": true,
+      "elapsed_s": 57.1625,
+      "peak_mem_mb": 12.877,
+      "events": 1000,
+      "out_records": 1000,
+      "single_event_snapshot_bytes_mean": 914.2,
+      "single_event_snapshot_bytes_max": 1059,
+      "pools_out_bytes_mean": 315.4,
+      "pools_out_bytes_max": 316,
+      "pools_out_share_pct": 34.5,
+      "all_events_snapshot_total_mb": 0.872,
+      "tasks_physical_hash_matches_legacy": true
+    }
+  },
+  "1500": {
+    "false": {
+      "collect_events": false,
+      "elapsed_s": 62.4829,
+      "peak_mem_mb": 0.878,
+      "events": 0,
+      "out_records": 1500
+    },
+    "true": {
+      "collect_events": true,
+      "elapsed_s": 106.3121,
+      "peak_mem_mb": 18.813,
+      "events": 1500,
+      "out_records": 1500,
+      "single_event_snapshot_bytes_mean": 900.9,
+      "single_event_snapshot_bytes_max": 1059,
+      "pools_out_bytes_mean": 315.6,
+      "pools_out_bytes_max": 316,
+      "pools_out_share_pct": 35.04,
+      "all_events_snapshot_total_mb": 1.289,
+      "tasks_physical_hash_matches_legacy": true
+    }
+  },
+  "component_cost_N1000": {
+    "reps": 300,
+    "ledger_digest_ms_per_call": 4.8871,
+    "legacy_tasks_physical_hash_ms_per_call": 8.0995,
+    "new_full_snapshot_ms_per_call": 3.3094
+  }
+}

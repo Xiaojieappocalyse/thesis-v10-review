@@ -71,6 +71,61 @@ def tasks_physical_hash(tasks):
     return _canonical_json_sha256([_task_physical_key(t) for t in tasks])
 
 
+def _canonical_json_bytes(payload):
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":"), default=str).encode("utf-8")
+
+
+class TaskPhysicalLedger:
+    """任务物理字段的逐字段缓存账本（Day4-PERF 方案 B）。
+
+    - 初始化时按序缓存全部任务的 13 个物理字段键，并构造与
+      tasks_physical_hash(arrivals) 规范化 JSON SHA256 逐字节等价的流式摘要；
+    - 每次 digest() 逐字段比对当前任务列表（含未处理任务）的全部物理键与缓存键，
+      同时核对列表长度与顺序；全部一致才复用缓存摘要，任一变化立即重建缓存与摘要；
+    - 不持有或暴露策略可见引用，仅保存私有任务列表引用用于比对；
+    - 缓存失效计数 rebuild_count 供负向测试验证不存在陈旧摘要。
+    """
+
+    def __init__(self, arrivals):
+        self._arrivals = arrivals
+        self._keys = []
+        self._hasher = None
+        self._digest = ""
+        self.rebuild_count = 0
+        self.compare_count = 0
+        self._rebuild()
+
+    def _rebuild(self):
+        self._keys = [_task_physical_key(t) for t in self._arrivals]
+        hasher = hashlib.sha256(b"[")
+        for i, key in enumerate(self._keys):
+            if i:
+                hasher.update(b",")
+            hasher.update(_canonical_json_bytes(key))
+        self._hasher = hasher
+        self._digest = self._finalize()
+        self.rebuild_count += 1
+
+    def _finalize(self):
+        hasher = self._hasher.copy()
+        hasher.update(b"]")
+        return hasher.hexdigest()
+
+    def digest(self):
+        self.compare_count += 1
+        arrivals = self._arrivals
+        keys = self._keys
+        if len(arrivals) != len(keys):
+            self._rebuild()
+            return self._digest
+        for task, key in zip(arrivals, keys):
+            if _task_physical_key(task) != key:
+                self._rebuild()
+                return self._digest
+        return self._digest
+
+
 def physical_state_snapshot(env, obs=None):
     """Gym v103f 环境的完整物理状态快照（不含业务 mask / 观测 dim26）。
 
@@ -108,15 +163,18 @@ def physical_state_hash(env, obs=None):
 
 
 def runner_physical_state_snapshot(pools, arrivals, t, ai,
-                                   state_model=None, scenario=None, task=None):
-    """事件 runner 的完整物理状态快照。
+                                   state_model=None, scenario=None, task=None,
+                                   task_ledger=None):
+    """事件 runner 的完整物理状态快照（Day4-PERF：摘要化 out + 缓存任务物理账本）。
 
-    覆盖：实时任务流物理哈希（每次快照按当前任务列表重算，涵盖尚未处理的任务）、
-    外生状态模型时间线哈希与当前状态、时间/到达索引、三个池的 slots/busy/pending/out、
-    当前任务物理属性哈希。
+    覆盖：实时任务流物理哈希（逐字段比对全部任务并按需失效，涵盖尚未处理的任务）、
+    外生状态模型时间线哈希与当前状态、时间/到达索引、三个池的 slots/busy/pending 与
+    out_count/out_sha256（与旧版全量 out 列表的规范化摘要逐字节等价）、当前任务物理属性哈希。
     """
+    tasks_phys = (task_ledger.digest() if task_ledger is not None
+                  else tasks_physical_hash(arrivals))
     snap = {
-        "tasks_physical_sha256": tasks_physical_hash(arrivals),
+        "tasks_physical_sha256": tasks_phys,
         "state_model_sha256": state_hash(state_model),
         "time": round(float(t), 9),
         "arrival_index": int(ai),
@@ -126,8 +184,8 @@ def runner_physical_state_snapshot(pools, arrivals, t, ai,
                 "busy": [[round(float(e), 9), int(tid), int(task_.tid)]
                          for e, tid, task_ in p.busy],
                 "pending": [int(task_.tid) for task_ in p.pending],
-                "out": [[int(task_.tid), str(layer), round(float(s), 9), round(float(e), 9)]
-                        for task_, layer, s, e in p.out],
+                "out_count": p.out.out_count,
+                "out_sha256": p.out.out_digest(),
             }
             for p in pools
         },
@@ -146,11 +204,12 @@ def runner_physical_state_snapshot(pools, arrivals, t, ai,
 
 
 def runner_physical_state_hash(pools, arrivals, t, ai,
-                               state_model=None, scenario=None, task=None):
+                               state_model=None, scenario=None, task=None,
+                               task_ledger=None):
     """事件 runner 完整物理状态哈希（与 runner_physical_state_snapshot 同源）。"""
     return _canonical_json_sha256(runner_physical_state_snapshot(
         pools, arrivals, t, ai, state_model=state_model,
-        scenario=scenario, task=task))
+        scenario=scenario, task=task, task_ledger=task_ledger))
 
 
 def _assert_policy_call_purity(pre_snap, pre_hash, post_policy_snap,
@@ -496,6 +555,7 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
     local_out = []
     events = []
     arrivals = sorted(tasks, key=lambda x: (x.arrival, x.tid))
+    task_ledger = TaskPhysicalLedger(arrivals)
     ai, n = 0, len(arrivals)
     horizon = C.SIM_HOURS * 3600.0
     if load_view is not None:
@@ -531,7 +591,7 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
             # P0-2 follow-up：阶段 1 —— 策略 callable 调用前采集完整物理状态（detached 副本）
             pre_snap = runner_physical_state_snapshot(
                 pools, arrivals, t, ai - 1, state_model=state_model,
-                scenario=scenario, task=task)
+                scenario=scenario, task=task, task_ledger=task_ledger)
             pre_hash = _canonical_json_sha256(pre_snap)
             # 阶段 2 —— 执行策略；正常返回与异常退出都必须经过阶段 3/4 检查
             try:
@@ -539,7 +599,7 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
             except BaseException as exc:
                 post_policy_snap = runner_physical_state_snapshot(
                     pools, arrivals, t, ai - 1, state_model=state_model,
-                    scenario=scenario, task=task)
+                    scenario=scenario, task=task, task_ledger=task_ledger)
                 post_policy_hash = _canonical_json_sha256(post_policy_snap)
                 _assert_policy_call_purity(
                     pre_snap, pre_hash, post_policy_snap, post_policy_hash,
@@ -548,7 +608,7 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
             # 阶段 3 —— 策略返回后、动作执行前再次采集
             post_policy_snap = runner_physical_state_snapshot(
                 pools, arrivals, t, ai - 1, state_model=state_model,
-                scenario=scenario, task=task)
+                scenario=scenario, task=task, task_ledger=task_ledger)
             post_policy_hash = _canonical_json_sha256(post_policy_snap)
             # 阶段 4 —— 强制策略调用纯物理状态边界；不一致则立即阻断，不执行动作、不记录事件
             _assert_policy_call_purity(
@@ -597,7 +657,7 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
             if pre_ev is not None:
                 post_snap = runner_physical_state_snapshot(
                     pools, arrivals, t, ai - 1, state_model=state_model,
-                    scenario=scenario, task=task)
+                    scenario=scenario, task=task, task_ledger=task_ledger)
                 pre_ev["post_state_snapshot"] = post_snap
                 pre_ev["post_state_hash"] = _canonical_json_sha256(post_snap)
 
