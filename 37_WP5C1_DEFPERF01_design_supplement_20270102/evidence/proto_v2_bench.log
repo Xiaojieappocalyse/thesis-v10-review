@@ -1,0 +1,9 @@
+WP5-C1 prototype_v2 benchmark (design feasibility only; not acceptance evidence)
+python=3.14.3 platform=Windows-11-10.0.26200-SP0
+digest_equivalence=True proto_verify_full=True
+build[legacy]: n=5000 elapsed_s_min=0.1335 peak_bytes_per_record=240.5 digest=75c1553499b3ef05...
+build[proto]: n=5000 elapsed_s_min=0.1839 peak_bytes_per_record=333.5 digest=75c1553499b3ef05...
+hot[legacy]: out_count_us=1.1544 out_digest_us=2.5036 snapshot_pair_us=3.6958 busy_time_us=57.2525
+hot[proto]: out_count_us=2.6651 out_digest_us=3.3235 snapshot_pair_us=4.8117 busy_time_us=1494.7675 verify_full_us=5658.7467
+snapshot_pair_ratio=1.302 added_us_per_pool_event=1.1159 estimated_added_s_N1000_3pools_3phase=0.01
+full_json=evidence/proto_v2_bench.json

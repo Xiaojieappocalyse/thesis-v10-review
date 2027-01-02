@@ -1,0 +1,38 @@
+{
+  "generated_at": "2027-01-02T14:21:43+08:00",
+  "purpose": "WP5-C1 DEF-PERF-01 design supplement v2; prototype_v2 is non-controlled design feasibility only, not acceptance evidence",
+  "current_review_baseline_commit": "753645ba6ee7e21fa8b6a13f7b340deba0721697",
+  "design_material_baseline_commit": "c7788d8ce164e7ee7e495a70414ac6d093d2fa5e",
+  "controlled_target_commit": "aa7fdfe944f7bcde4319ba068b73db5d7ca462e1",
+  "controlled_env_sha256_lf_at_753645b": "89d6e36cc9c498bda34f61255268adf9654ebc799955625615e73f30ad181ce4",
+  "controlled_source_modified": false,
+  "archived_36_package_modified": false,
+  "prototype_v2_test_summary": {
+    "tests_run": 19,
+    "failures": 0,
+    "errors": 0,
+    "result": "OK"
+  },
+  "prototype_v2_bench_key_metrics": {
+    "digest_equivalence": true,
+    "legacy_peak_bytes_per_record": 240.5,
+    "proto_v2_peak_bytes_per_record": 333.5,
+    "snapshot_pair_legacy_median_us": 3.6958,
+    "snapshot_pair_proto_v2_median_us": 4.8117,
+    "snapshot_pair_ratio": 1.302,
+    "estimated_added_s_N1000_3pools_3phase": 0.01,
+    "verify_full_N1000_median_us": 5658.7467
+  },
+  "file_sha256": {
+    "prototype_v2/append_only_out_proto_v2.py": "9c082fad621bfcb16d7793da90eb7b58f6f982d939889b79eee7c24391661475",
+    "prototype_v2/test_proto_v2.py": "bc1a09bd173217765ea1a4d4be95cb09c66e736a0b01566b5448f43b680557e9",
+    "prototype_v2/bench_proto_v2.py": "9015929d52fc3ed66672be62a8466fa004dbabc8d82732f767939b8fda282d90",
+    "evidence/proto_v2_test.log": "d234dea5d433adbb658130ae5d5af8a7b6ae125c4dbf2bca7ba3f8d6840968d5",
+    "evidence/proto_v2_bench.json": "b72433b0cabd3cec0c537651358204aee99de921f1ed009b785273750b3d6d39",
+    "evidence/proto_v2_bench.log": "57e6d991dfafc0e35a6b29ea3bf872a6f3cd6061c77f892af457e082e5cd1234",
+    "WP5C1_设计审查补充意见_Q1-Q3复核_20270102.md": "9b6b810d856c9aab4177df308a363bdb7168e1006146fa553f64ce6367a87f29",
+    "WP5C1_正式负向测试覆盖矩阵_20270102.md": "78f753fd11d040ede44950f04a3fe15ac7c4ea1fda224addd26b86b3532724e2",
+    "Task_tid_lifecycle_audit_20270102.md": "bb65ba2faa405bcbe1d522cf8e699daa0a2c0247c82c5f797eb04ad2e8d632fb"
+  },
+  "line_endings": "all text files normalized to LF"
+}
