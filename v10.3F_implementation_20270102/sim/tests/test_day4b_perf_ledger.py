@@ -105,31 +105,48 @@ class TestAppendOnlyOut(unittest.TestCase):
         self.assertEqual(out.out_count, 3)
 
     def test_append_only_out_detects_internal_storage_replacement(self):
-        pool = _Pool(4, "edge1")
         tasks = _tasks()
+        pool = _Pool(4, "edge1")
         pool._start(tasks[0], 0.0)
         pool._start(tasks[1], 1.0)
         before = pool.out.out_digest()
-        original_records = list(pool.out)
 
-        # 绕过常规 __setattr__ 强行替换内部 list，必须在摘要访问时被检出
-        object.__setattr__(pool.out, "_AppendOnlyOut__records", [])
-        with self.assertRaisesRegex(AssertionError, "history length tampered"):
-            pool.out.out_digest()
-        with self.assertRaisesRegex(AssertionError, "history length tampered"):
-            pool.out.out_count
+        # 旧实现的两个 list 槽已彻底移除；object.__setattr__ 也无法新增槽
+        for old_name in ("_AppendOnlyOut__records", "_AppendOnlyOut__rows"):
+            with self.subTest(old_name=old_name), self.assertRaises(AttributeError):
+                object.__setattr__(pool.out, old_name, [])
 
-        # 恢复 list 长度但改写尾记录，必须在 O(1) 尾校验中被检出
-        object.__setattr__(pool.out, "_AppendOnlyOut__records", [
-            (tasks[0], "edge1", 0.0, 1.0),
-            (tasks[1], "edge1", 1.0, 999.0),
-        ])
+        # 单槽替换真实封存状态：锚点身份 O(1) 阻断所有读取/迭代入口
+        state = pool.out._AppendOnlyOut__state
+        object.__setattr__(pool.out, "_AppendOnlyOut__state",
+                           (state[0], state[1], state[2].copy(), state[3], state[4]))
+        for call in (lambda: pool.out.out_digest(), lambda: pool.out.out_count,
+                     lambda: list(pool.out)):
+            with self.assertRaisesRegex(AssertionError, "state anchor tampered"):
+                call()
+
+        # 尾行篡改：两槽同换为与 last_row 不一致的 tip，尾校验阻断
+        tasks2 = _tasks()
+        pool2 = _Pool(4, "edge1")
+        pool2._start(tasks2[0], 0.0)
+        pool2._start(tasks2[1], 1.0)
+        st2 = pool2.out._AppendOnlyOut__state
+        tip = st2[0]
+        bad_tip = (tip[0], (999, "edge2", 0.5, 1.5), tip[2], tip[3])
+        bad = (bad_tip, st2[1], st2[2], st2[3], st2[4])
+        object.__setattr__(pool2.out, "_AppendOnlyOut__state", bad)
+        object.__setattr__(pool2.out, "_AppendOnlyOut__anchor", bad)
         with self.assertRaisesRegex(AssertionError, "history tail tampered"):
-            pool.out.out_digest()
+            pool2.out.out_digest()
+        with self.assertRaisesRegex(AssertionError, "history tail tampered"):
+            list(pool2.out)
 
-        object.__setattr__(pool.out, "_AppendOnlyOut__records",
-                           original_records)
-        self.assertEqual(pool.out.out_digest(), before)
+        # 未篡改新实例摘要与基线逐字节一致，无误报
+        tasks3 = _tasks()
+        pool3 = _Pool(4, "edge1")
+        pool3._start(tasks3[0], 0.0)
+        pool3._start(tasks3[1], 1.0)
+        self.assertEqual(pool3.out.out_digest(), before)
 
     def test_append_only_out_digest_matches_legacy_and_busy_time(self):
         pool = _Pool(4, "edge1")
