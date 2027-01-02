@@ -11,6 +11,7 @@ from obs_v103f import (build_obs_vector_v103f, scenario_obs_state,
                        validate_obs_meta, OBS_SCHEMA_HASH)
 from business_mask import final_mask
 from load_state_model import RunStateModel
+from policy_context import require_guarded
 
 LAYERS = ("local", "edge1", "edge2", "cloud")
 
@@ -29,6 +30,7 @@ def make_ppo_policy_v103f(model, scenario="E4", state_model=None, mask_tf=False)
     validate_obs_meta(meta, expected_schema_hash=OBS_SCHEMA_HASH)
 
     def choose(task, edges, cloud):
+        require_guarded(task, edges, cloud)
         feats = {p.layer: p.feat(task.arrival) for p in list(edges) + [cloud]}
         state = scenario_obs_state(scenario, state_model, task.arrival)
         progress = task.arrival / (C.SIM_HOURS * 3600.0)
@@ -42,5 +44,38 @@ def make_ppo_policy_v103f(model, scenario="E4", state_model=None, mask_tf=False)
         idx = int(action)
         if not bool(mask[idx]):
             raise RuntimeError(f"PPO 选择非法动作 {idx}；mask={mask.tolist()}")
+        return LAYERS[idx]
+    return choose
+
+
+def make_dqn_policy_v103f(model, scenario="E4", state_model=None, mask_tf=False):
+    """DQN 26D 评估策略：直接调用 q_net 并对 Q 值应用 final_mask（不依赖 env）。"""
+    import torch as th
+
+    def choose(task, edges, cloud):
+        require_guarded(task, edges, cloud)
+        feats = {p.layer: p.feat(task.arrival) for p in list(edges) + [cloud]}
+        state = scenario_obs_state(scenario, state_model, task.arrival)
+        progress = task.arrival / (C.SIM_HOURS * 3600.0)
+        obs = build_obs_vector_v103f(task, feats, state=state, mask_tf=mask_tf,
+                                     progress=progress, scenario=scenario)
+        mask = final_mask(task, scenario=scenario, state=state)
+        if not mask.any():
+            return None
+        qnet = getattr(model, "q_net", None)
+        if qnet is None and hasattr(model, "policy"):
+            qnet = getattr(model.policy, "q_net", None)
+        if qnet is None:
+            raise TypeError("DQN policy requires model.q_net or model.policy.q_net")
+        dev = getattr(model, "device", "cpu")
+        with th.no_grad():
+            obs_t = th.as_tensor(np.asarray(obs, dtype=np.float32)[None, :],
+                                 device=dev, dtype=th.float32)
+            q = qnet(obs_t)
+            m = th.as_tensor(mask, device=q.device, dtype=th.bool).unsqueeze(0)
+            q = q.masked_fill(~m, float("-inf"))
+            idx = int(q.argmax(dim=1).item())
+        if not bool(mask[idx]):
+            raise RuntimeError("DQN 选择非法动作")
         return LAYERS[idx]
     return choose
