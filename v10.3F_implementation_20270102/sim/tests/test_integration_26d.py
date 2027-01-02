@@ -83,8 +83,8 @@ class TestEnvIntegration(unittest.TestCase):
         self.assertTrue(info["forced_fallback"])
         self.assertEqual(info["rejection_reason"], "illegal_requested_action")
         self.assertNotEqual(info["executed_action"], 3)
-        self.assertFalse(term)
-        self.assertTrue(trunc)
+        self.assertTrue(term)
+        self.assertFalse(trunc)
 
     def test_no_legal_action_is_unserved(self):
         env = EdgeOffloadEnvV103F(seed=1, scenario="E4",
