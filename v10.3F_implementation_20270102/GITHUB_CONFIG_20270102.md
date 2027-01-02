@@ -189,7 +189,7 @@ v10.3f-implementation
    ```
 5. 校验 GitHub `HEAD` 上所有 manifest 条目的 blob 原始字节 SHA256 一致（0 mismatch）。
 
-说明：2027-01-02 已将本机 `C:\Users\HP\.gitconfig` 中空的 `[credential] helper =` 修为 `helper = manager`，普通 `git push` 自动从 Windows 凭据管理器读取 token，不落盘、不再需要每次加 `-c credential.helper=manager`（该参数仅作其他机器/重置后的兜底）。本地 `v10.3f-implementation` 分支**无 remote**，只是历史基线，勿直接 push；上传走临时克隆目录到远端 `main`。
+说明：2027-01-02 已修复本机凭据配置——删除全局空的 `[credential] helper =`（由系统级 `manager` 单一生效）、固定 `credential.https://github.com.username = Xiaojieappocalyse`、设置 `credential.guiInteractive = false`。效果：普通 `git push` 自动从 Windows 凭据管理器读取 token，不再弹账号选择框或输入提示，token 不落盘，也不再需要 `-c credential.helper=manager`（该参数仅作其他机器/重置后的兜底）。本地 `v10.3f-implementation` 分支**无 remote**，只是历史基线，勿直接 push；上传走临时克隆目录到远端 `main`。
 
 ---
 
