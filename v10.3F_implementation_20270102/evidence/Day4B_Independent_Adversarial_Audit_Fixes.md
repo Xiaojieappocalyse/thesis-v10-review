@@ -14,7 +14,7 @@
 | 4 | E4/E4-neutral 干预边界负向测试 | 已实现 | `sim/tests/test_day4b_intervention_negative.py`（7 tests） |
 | 5 | 干净环境独立复跑日志 | 已实现（范围见限制） | `evidence/Day4B_clean_env_rerun.log`（71 个受控 sim/ 文件 SHA256 全匹配；94 tests OK） |
 | 6 | 源码 SHA256 manifest 更新 | 已实现 | `SOURCE_MANIFEST_sha256.txt`（最终 86 条，全量 SHA256 与实际文件 0 mismatch） |
-| 7 | 独立审计报告和 GitHub commit SHA | **部分阻塞** | 本报告已产出；**GitHub commit SHA 无法交付**：本地 git 无 remote（分支 `v10.3f-implementation`，HEAD `e123513d130e913c4e665850d1af9944b1b78e5e`，工作区未提交），审查线反馈 GitHub 写入 403，故未上传也未伪造 SHA |
+| 7 | 独立审计报告和 GitHub commit SHA | **已交付** | 本报告已产出并上传至 `https://github.com/Xiaojieappocalyse/thesis-v10-review`（分支 `main`）；源码与全部整改的首轮提交 SHA：`5ac87f53fef772b5f511cfaca79cb8256dbee9ff`；紧随其后的回填提交更新 `SOURCE_MANIFEST_sha256.txt` 与本报告 |
 
 ## 逐条回应审查者第二轮攻击边界
 
@@ -24,7 +24,7 @@
 4. **pre_state_hash 是否真的覆盖全部关键物理状态** → 覆盖 `seed0`、`task_index`、`tasks_physical_sha256`（含 output_tokens/cloud_net/tf/deadline 等全部物理任务属性）、`state_model_sha256`、`edge_avail`、`cloud_avail`、`chains_triples`、`events_heap`、`rng_state`、`obs_1_25`；不含业务 mask/观测 dim26（干预允许变化项）。逐字段篡改均导致哈希变化且边界断言失败。事件侧 `environment_state_hash` 由 `runner_physical_state_hash` 计算真实物理状态哈希，不再是请求/动作字符串摘要。测试：`test_pre_post_hash_covers_all_key_physical_state`、`test_event_environment_state_hash_is_real_physical_hash`。
 5. **审计是否能识别故意篡改的物理状态** → 能。对任务物理属性、状态时间线、初始 `edge_avail`/`cloud_avail`/`chains`/`_events`/任务指针、非业务 `physical_mask`（`local_rule_ok`）以及注入篡改的 `pre_state_snapshot` 的完整负向测试全部通过。测试：`TestInterventionBoundaryNegative`（5 项）。
 6. **checkpoint 测试是否会碰到已有文件** → 不会。改用唯一 `tempfile.TemporaryDirectory(prefix="v103f_qa_ckpt_")`，断言临时目录不在 `sim/tests` 内、目标文件初始不存在、退出后目录整体清理。
-7. **manifest 是否和实际提交内容一致** → 本地一致：干净环境复跑从 manifest 复制 71 个 sim/ 受控文件，SHA256 mismatch 为 `[]`。**GitHub 提交内容一致性待审查线核验**（上传 403 阻塞）。
+7. **manifest 是否和实际提交内容一致** → 已核验：本地干净环境复跑从 manifest 复制 71 个 sim/ 受控文件，SHA256 mismatch 为 `[]`；GitHub `main` 上 86 个受控条目的 blob 原始字节 SHA256 与 `SOURCE_MANIFEST_sha256.txt` 逐条一致（0 mismatch）。仍请审查线独立复核。
 
 ## 测试与复跑
 
@@ -44,10 +44,10 @@ C:\Python314\python.exe -m unittest discover -s tests -p "test_*.py"
 
 - **不是第三方独立环境**：干净复跑在本地临时目录完成，非 GitHub checkout、非审查者独立硬件/账号；B5 的“独立第三方复跑”仍需审查线判定。
 - **不是恶意代码沙箱**：同进程内若代码直接改写模块私有结构或源码，本接口隔离不提供防护；对抗任意恶意代码仍需进程隔离。
-- **GitHub 上传/commit SHA 阻塞**：本地 git 无 remote，403 未解除，未提交也未伪造 SHA；待权限恢复后按审查者要求提交并回填 SHA。
+- **GitHub 交付**：已推送到 `https://github.com/Xiaojieappocalyse/thesis-v10-review` 的 `main` 分支（源码提交 `5ac87f53fef772b5f511cfaca79cb8256dbee9ff`，随后回填 manifest 与本报告）；审查线独立核验尚未开始，**不因此宣称验收通过**。
 - 原有开放项保持不变：Gate A 不自行宣布通过；T7 E0 黄金回归、C-03 E1 语义冻结、统计预注册（F1–F6/H-PA/5×30）、26D 正式评估 CLI/CSV 仍未关闭；**5,790 仍 NO-GO**。
 
-## 本次变更文件（本地工作区，未 commit）
+## 本次变更文件（已提交至 GitHub main）
 
 - `07_仿真原型_可行性验证/sim/policy_context.py`
 - `07_仿真原型_可行性验证/sim/policies_v103f.py`
