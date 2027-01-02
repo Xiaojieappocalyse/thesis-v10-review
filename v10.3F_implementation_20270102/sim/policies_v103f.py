@@ -6,6 +6,7 @@ import config as C
 from policies import _ept, nearest_edge
 from business_mask import final_mask, legal_actions
 from obs_v103f import scenario_obs_state
+from rng_keyed import keyed_uniform
 
 LAYERS = ("local", "edge1", "edge2", "cloud")
 
@@ -74,7 +75,7 @@ class B3Policy:
         self.scenario = scenario
         self.state_model = state_model
         self.base = base_policy
-        self.rng = random.Random(seed * 1000003 + variant * 97 + 17)
+        self.seed = int(seed)
         self.last_event = {}
 
     def __call__(self, task, edges, cloud):
@@ -91,7 +92,9 @@ class B3Policy:
         force = False
         if self.variant in (1, 2, 3):
             eps = {1: 0.01, 2: 0.02, 3: 0.05}[self.variant]
-            if base_layer == "cloud" and self.rng.random() < eps:
+            # keyed RNG：同 (seed, event, task_id) 在 E4/E4-neutral 及不同调用顺序下取同一 U
+            u = keyed_uniform(self.seed, "b3_epsilon", task.tid, 0)
+            if base_layer == "cloud" and u < eps:
                 force = True
         elif self.variant in (4, 5):
             theta = {4: 2, 5: 4}[self.variant]
