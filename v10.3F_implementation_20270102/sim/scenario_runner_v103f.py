@@ -19,7 +19,7 @@ from business_mask import final_mask, legal_actions, physical_mask, business_mas
 from load_state_model import RunStateModel
 from generator import generate
 from gym_env_v103f import EdgeOffloadEnvV103F
-from policy_context import guard_decision
+from policy_context import guard_decision, resolve_policy_context
 
 LAYERS = ("local", "edge1", "edge2", "cloud")
 
@@ -250,6 +250,10 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
     """事件仿真 v103f：每任务用 final_mask 校验；返回 (records, util, events)。"""
     if scenario in ("E3", "E4", "E4-neutral") and state_model is None:
         raise ValueError(f"scenario {scenario} requires state_model")
+    ctx_name = resolve_policy_context(policy_name)  # 未注册身份直接拒绝
+    fn_ctx = getattr(choose_layer, "policy_context_name", None)
+    if fn_ctx is not None and fn_ctx != ctx_name:
+        raise ValueError(f"policy identity mismatch: policy_name={policy_name!r}→{ctx_name}, callable tagged {fn_ctx!r}")
     edges = [_Pool(k, f"edge{i+1}") for i, k in enumerate(C.EDGE_SLOTS)]
     cloud = _Pool(C.CLOUD_SLOTS, "cloud")
     pools = edges + [cloud]
@@ -286,8 +290,8 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
             mask = final_mask(task, scenario=scenario, state=state)
             legal = legal_actions(mask)
             legal_names = [LAYERS[i] for i in legal]
-            # D4 P0-1：所有策略经统一 PolicyContext 代理读取可见字段
-            g_task, g_edges, g_cloud = guard_decision("Greedy", task, e_objs, c_obj)
+            # D4 P0-1/P0-B：所有策略经统一 PolicyContext 快照读取；身份由 runner 绑定
+            g_task, g_edges, g_cloud = guard_decision(ctx_name, task, e_objs, c_obj, now=task.arrival)
             requested = choose_layer(g_task, g_edges, g_cloud)
             forced_fallback = False
             rejection_reason = ""
