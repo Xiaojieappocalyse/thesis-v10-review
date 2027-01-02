@@ -1,0 +1,35 @@
+{
+  "owner": "Xiaojieappocalyse",
+  "repo": "thesis-v10-review",
+  "url": "https://github.com/Xiaojieappocalyse/thesis-v10-review",
+  "branch": "main",
+  "protocol": "https",
+  "credential_host": "github.com",
+  "auth": "credential_manager",
+  "upload_mode": "git_push",
+  "fallback_upload_mode": "contents_api",
+  "credential_helper_override": "git -c credential.helper=manager",
+  "local_git_branch": "v10.3f-implementation",
+  "remote_main_head": "4cfd0b301a5ab9f1bca1cb98387215c9de48e1ae",
+  "local_root": "E:\\临时\\26大四上\\毕业论文",
+  "remote_root_on_repo": "v10.3F_implementation_20270102",
+  "security": {
+    "token_in_file": false,
+    "token_source": "Windows Credential Manager",
+    "credential_helper": "manager",
+    "username_for_fill": "Xiaojieappocalyse"
+  },
+  "do_not_upload": [
+    "05_模型与实验/datasets/",
+    "models/",
+    "logs/",
+    "results/",
+    "*.env",
+    "API keys"
+  ],
+  "primary_docs": [
+    "README_记忆交接_20270102.md",
+    "GITHUB_CONFIG_20270102.md",
+    "SOURCE_MANIFEST_sha256.txt"
+  ]
+}
