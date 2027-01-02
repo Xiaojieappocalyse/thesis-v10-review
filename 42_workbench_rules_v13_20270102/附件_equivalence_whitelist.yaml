@@ -1,0 +1,19 @@
+# 等价比对白名单（唯一来源）
+# 依据 AGENTS.md v1.3 §1.1 与 §14 C6：迁移等价验证（tools/verify_pass1_equivalence.py、
+# pilot 逐字节比对）与切换门 C6 共用本文件，任何章节不得另行维护白名单。
+# 来源：GPT 审查 §三-2 + 独立核验 + 负责人 2027-01-02 裁定。
+schema: equivalence-whitelist/1
+fields:
+  - name: timestamp
+    description: 运行时间戳（started_at / finished_at / created_at 等）
+  - name: absolute_path
+    description: 机器相关的绝对路径（工作区根、数据根等）
+  - name: git_commit
+    description: 运行时读取的 git HEAD / commit 哈希
+  - name: interpreter_path
+    description: Python 解释器与 venv 路径
+  - name: code_fingerprint
+    description: 代码指纹字段（如 config.core_sha256()），按设计随字节变化
+rules:
+  - 白名单字段之外的输出差异一律视为不一致，不得扩充解释。
+  - 新增字段必须提交本文件的修改记录并说明理由，不得在比对脚本中硬编码。

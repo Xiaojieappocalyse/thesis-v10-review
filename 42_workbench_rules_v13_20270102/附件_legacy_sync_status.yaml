@@ -1,0 +1,25 @@
+# 旧线跟踪状态（AGENTS.md v1.3 §1.1；每次接受新导入、冻结或切换门核验前必须刷新）
+# 来源：GPT 审查 §三-1（P0）+ 负责人 2027-01-02 裁定。
+schema: legacy-sync/1
+legacy_repo: Xiaojieappocalyse/thesis-v10-review
+legacy_repo_url: https://github.com/Xiaojieappocalyse/thesis-v10-review.git
+branch: main
+last_checked_at: "2027-01-02T20:52:00+08:00"
+last_checked_head: 555e97e4a37fafc76daced73a1929ff10e3b7067
+workbench_imported_through: ad80c2f1e6bb1c00504fb0ebdb207938667a19b6  # B1 代码内容 = 94d5b3d
+identity_verified:
+  head_is_legacy_main: true            # git ls-remote origin main -> 555e97e（唯一登记源仓库的主分支 HEAD）
+  head_parent: 60b293af9c275cd7dd266de98de5843610f6c46d
+  head_diff_files: ["40_workbench_structure_20270102/审查包_workbench目录树与规则_20270102.md", "40_workbench_structure_20270102/AGENTS_v1.2_副本.md", "40_workbench_structure_20270102/manifest_sha256.txt"]
+  sim_tree_at_head_equals_B1: true     # v10.3F_implementation_20270102/sim 75 文件逐 blob sha256 与 ad80c2f、94d5b3d 完全相同
+  merged_in_range: false               # 32f73179..555e97e 线性 16 提交，0 merge
+range_audited: 32f73179..555e97e
+range_commit_count: 16
+code_touching_commits: 2               # ebd9dec（已导入 eb74a6e）、94d5b3d（已导入 d1870b1）
+unresolved_code_commits: 0
+notes: >-
+  旧线仓库 = thesis-v10-review，同时承载受控源码（v10.3F_implementation_20270102/）与审查/证据目录；
+  555e97e 为该仓库 main 的当前 HEAD，其新增内容仅为 workbench 审查包的分发副本（40_ 目录 3 个文件），
+  未触及受控代码，sim 树与 B1 逐字节相同。对账细节见 docs/migration/旧线HEAD身份与16提交对账核验_20270102.md
+  与 docs/migration/legacy_import_decisions.md。待负责人裁定事项：GitHub 仓库作为"冻结上游 vs 分发渠道"
+  的双重角色如何界定（审计发现 D-1）；其编号目录规则（D-2）与 40_ 目录命名重叠亦待裁定。
