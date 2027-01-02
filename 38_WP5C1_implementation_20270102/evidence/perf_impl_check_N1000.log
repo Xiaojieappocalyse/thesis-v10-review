@@ -1,0 +1,5 @@
+N=1000 legacy False   14.424s     0.60MB events=0
+N=1000 legacy True    21.279s    12.88MB events=1000
+N=1000 new    False   16.673s     0.63MB events=0
+N=1000 new    True    22.898s    12.91MB events=1000
+SAVED perf_impl_check_N1000_result.json

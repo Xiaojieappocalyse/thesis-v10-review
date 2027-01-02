@@ -1,0 +1,5 @@
+N=1000 legacy False    6.278s     0.00MB events=0
+N=1000 legacy True     8.723s     0.00MB events=1000
+N=1000 new    False    5.934s     0.00MB events=0
+N=1000 new    True     9.018s     0.00MB events=1000
+SAVED perf_impl_check_N1000_notrace_result.json

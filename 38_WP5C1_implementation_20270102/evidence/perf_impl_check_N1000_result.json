@@ -1,0 +1,106 @@
+{
+  "generated_at": "2027-01-02T14:29:14+0800",
+  "python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+  "sim_dir": "E:\\临时\\_review_cache\\thesis-v10-review\\v10.3F_implementation_20270102\\sim",
+  "note": "developer-side implementation check only; not independent acceptance evidence",
+  "component": {
+    "legacy": {
+      "busy_time_n1000_us_median": 136.6,
+      "busy_time_samples_us": [
+        103.0,
+        104.8,
+        127.4,
+        128.3,
+        136.6,
+        146.3,
+        150.0,
+        207.7,
+        221.9
+      ],
+      "snapshot_pair_us_median": 3.6119,
+      "snapshot_pair_samples_us": [
+        2.6893,
+        3.0932,
+        3.216,
+        3.3853,
+        3.6119,
+        3.7886,
+        4.0197,
+        4.8846,
+        7.4831
+      ]
+    },
+    "new": {
+      "busy_time_n1000_us_median": 1369.0,
+      "busy_time_samples_us": [
+        1343.9,
+        1350.6,
+        1356.0,
+        1361.9,
+        1369.0,
+        1378.4,
+        1425.1,
+        1465.7,
+        1562.2
+      ],
+      "snapshot_pair_us_median": 5.6277,
+      "snapshot_pair_samples_us": [
+        4.677,
+        4.6963,
+        4.8358,
+        5.1352,
+        5.6277,
+        5.9324,
+        9.4672,
+        11.0105,
+        13.0873
+      ]
+    }
+  },
+  "1000": {
+    "legacy_false": {
+      "elapsed_s": 14.4235,
+      "peak_mem_mb": 0.597,
+      "events": 0,
+      "out_records": 1000,
+      "util_keys": [
+        "cloud_util",
+        "edge1_util",
+        "edge2_util"
+      ]
+    },
+    "legacy_true": {
+      "elapsed_s": 21.2793,
+      "peak_mem_mb": 12.877,
+      "events": 1000,
+      "out_records": 1000,
+      "util_keys": [
+        "cloud_util",
+        "edge1_util",
+        "edge2_util"
+      ]
+    },
+    "new_false": {
+      "elapsed_s": 16.6731,
+      "peak_mem_mb": 0.632,
+      "events": 0,
+      "out_records": 1000,
+      "util_keys": [
+        "cloud_util",
+        "edge1_util",
+        "edge2_util"
+      ]
+    },
+    "new_true": {
+      "elapsed_s": 22.8985,
+      "peak_mem_mb": 12.914,
+      "events": 1000,
+      "out_records": 1000,
+      "util_keys": [
+        "cloud_util",
+        "edge1_util",
+        "edge2_util"
+      ]
+    }
+  }
+}

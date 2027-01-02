@@ -1,0 +1,33 @@
+commit 94d5b3d03aa20c31aa51f42f54f9b648d2e85ab8
+Author:     Xiaojieapocalypse <xiaojie20051230@gmail.com>
+AuthorDate: Sat Jan 2 14:33:54 2027 +0800
+Commit:     Xiaojieapocalypse <xiaojie20051230@gmail.com>
+CommitDate: Sat Jan 2 14:34:18 2027 +0800
+
+    WP5-C1 DEF-PERF-01: implement sealed immutable-chain AppendOnlyOut and formal tests
+    
+    - Replace AppendOnlyOut with sealed immutable node chain (record,row,index,prev)
+      + row snapshot at append; no live Task.tid read by integrity checks.
+    - O(1) _assert_intact() guard (state/anchor identity, shape, count, tip, row,
+      record snapshot, digest) shared by all read/iter/digest/append entries.
+    - Bounded _walk_nodes(): steps<=count, decreasing node index, cycle/broken-chain
+      guards; iteration collects only records (rows list only for verify_full audit).
+    - verify_full() O(N) kept audit/test-only; not wired into simulate_once.
+    - Formal tests T-01..T-13 in test_day4b_append_only_integrity.py (15 tests),
+      including real _Pool.busy_time() and runner_physical_state_snapshot(); rewrite
+      old internal-storage replacement test (T-10); refresh manifest (99 entries).
+    
+    Recorded behavior differences:
+    1) __len__ now runs integrity validation (old returned count unchecked);
+    2) __iter__ eagerly validates and materializes a snapshot (old iterated live list);
+    3) append-time row snapshot is authoritative; mutating live Task.tid after append
+       no longer triggers tail tamper (old tail check read live tid); digest/count/
+       verify_full remain consistent with historical row snapshot (T3 boundary kept).
+    
+    Scope: DEF-PERF-01 only; DEF-PERF-02, workbench, archived evidence untouched.
+
+ .../SOURCE_MANIFEST_sha256.txt                     |   5 +-
+ v10.3F_implementation_20270102/sim/env.py          | 235 ++++++++--
+ .../sim/tests/test_day4b_append_only_integrity.py  | 500 +++++++++++++++++++++
+ .../sim/tests/test_day4b_perf_ledger.py            |  57 ++-
+ 4 files changed, 729 insertions(+), 68 deletions(-)

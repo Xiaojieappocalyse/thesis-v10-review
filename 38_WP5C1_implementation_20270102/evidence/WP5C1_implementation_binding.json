@@ -1,0 +1,102 @@
+{
+  "generated_at": "2027-01-02T14:35:47+08:00",
+  "purpose": "WP5-C1 DEF-PERF-01 implementation developer-side evidence; not independent acceptance",
+  "parent_commit": "2ada6b3eca8d4b3020e6c99c6049d1bd81d7c12a",
+  "implementation_commit": "94d5b3d03aa20c31aa51f42f54f9b648d2e85ab8",
+  "scope": "AppendOnlyOut + directly necessary formal tests + manifest only; DEF-PERF-02 untouched",
+  "source_manifest_entry_count": 99,
+  "source_manifest_all_entries_match_commit_blobs": true,
+  "controlled_files_blob_sha256_and_size": {
+    "v10.3F_implementation_20270102/sim/env.py": {
+      "sha256": "22554948cef92d27855d5a0c421a0c1e29fa48e9c49ee3f72c4d500f0ec193da",
+      "bytes": 18322
+    },
+    "v10.3F_implementation_20270102/sim/tests/test_day4b_append_only_integrity.py": {
+      "sha256": "8b3bb36eda58e73dad3968e818f83ed166776ecb43a2f0883b9f19763844990c",
+      "bytes": 20737
+    },
+    "v10.3F_implementation_20270102/sim/tests/test_day4b_perf_ledger.py": {
+      "sha256": "81722a43a4542dd4150f8b329dc77f3405922a2b7938a80842bcf34b62a1c202",
+      "bytes": 15835
+    },
+    "v10.3F_implementation_20270102/SOURCE_MANIFEST_sha256.txt": {
+      "sha256": "15ffc6b02aed9d10e2202f27062ca34adaa67d64d725b110d88026cced5ed1a7",
+      "bytes": 13609
+    }
+  },
+  "test_results": {
+    "new_formal_tests": {
+      "file": "evidence/WP5C1_new_formal_tests.log",
+      "tests_run": 15,
+      "result": "OK"
+    },
+    "perf_ledger_tests": {
+      "file": "evidence/WP5C1_perf_ledger_tests.log",
+      "tests_run": 10,
+      "result": "OK"
+    },
+    "full_suite": {
+      "file": "evidence/WP5C1_full_tests.log",
+      "tests_run": 126,
+      "result": "OK"
+    },
+    "golden": {
+      "file": "evidence/WP5C1_golden.log",
+      "result": "PASS: G1/G2/G3 v10 goldens unchanged"
+    }
+  },
+  "performance_dev_check_components": {
+    "perf_impl_check_result.json": {
+      "busy_time_legacy_us": 85.3,
+      "busy_time_new_us": 2128.4,
+      "snapshot_pair_legacy_us": 4.5417,
+      "snapshot_pair_new_us": 6.6754
+    },
+    "perf_impl_check_N1000_result.json": {
+      "busy_time_legacy_us": 136.6,
+      "busy_time_new_us": 1369.0,
+      "snapshot_pair_legacy_us": 3.6119,
+      "snapshot_pair_new_us": 5.6277
+    },
+    "perf_impl_check_N1000_reverse_result.json": {
+      "busy_time_legacy_us": 66.3,
+      "busy_time_new_us": 1364.1,
+      "snapshot_pair_legacy_us": 2.7562,
+      "snapshot_pair_new_us": 4.3885
+    },
+    "perf_impl_check_N1000_notrace_result.json": {
+      "busy_time_legacy_us": 63.1,
+      "busy_time_new_us": 1419.5,
+      "snapshot_pair_legacy_us": 3.1086,
+      "snapshot_pair_new_us": 4.3408
+    }
+  },
+  "gate_status": {
+    "day4_closed": false,
+    "performance_gate": "FAIL",
+    "5790": "NO-GO",
+    "gpu": "off",
+    "def_perf_01": "implemented_pending_independent_verification",
+    "def_perf_02": "still_blocked",
+    "b_class_budget": "unsigned"
+  },
+  "file_sha256": {
+    "WP5C1_DEF-PERF-01_实施报告_20270102.md": "4e4f520e15c5a3055b601e0d02ef5e7c645c5920e99bfbe295934562ebe0e092",
+    "evidence/WP5C1_full_tests.log": "d91c09d11f9c8cc6251c4a239edd519f77c38ecc0817c27da3c0b1a4943b4fe2",
+    "evidence/WP5C1_golden.log": "436111a539d14e379df3fcf458afaf28264ae242ed9f630d9e7f07929a66520a",
+    "evidence/WP5C1_new_formal_tests.log": "0aaef04e3da1c1db3b3038c1a79835fcd0e046549a86c5fbf5bc76548f253d4c",
+    "evidence/WP5C1_perf_ledger_tests.log": "8b0b5e320c244d1072923ad8380bdc78148bde6abeeb6828b87305d6ce9850cb",
+    "evidence/WP5C1_source_and_tests.patch": "0cbc04b7f82745b7704e8f7b9277f17ca7fda26ceec1d4e12261b95a6f38e2fd",
+    "evidence/implementation_commit.txt": "2b6d6975be2e7f6c0c4150ecf719a0bea76bd038e67330648cb1eafa53f140d9",
+    "evidence/implementation_commit_stat.txt": "5f4aaf8bd5656eec460f3574c43452d410283d8f5ab8321a042e671092d3afcb",
+    "evidence/perf_impl_check.log": "e3be5513dd512fe5eb3e5ed0767e46f6e2d383c77ec089d7e6edcd60179c4ede",
+    "evidence/perf_impl_check.py": "360287c78cb64c6644ac2786a343db322aa334a841993423b01b33a748c39c28",
+    "evidence/perf_impl_check_N1000.log": "262f544438133e32c4880e943b3c72951f6a4167e650183483e09ade5b69652e",
+    "evidence/perf_impl_check_N1000_notrace.log": "cf68fecb4ce0d974badccf1a2ad2973a5c3cc6512380bd46ab5eb7517008c906",
+    "evidence/perf_impl_check_N1000_notrace_result.json": "2e49c3ebb0405bb011f401b8a22e6e4e836f6b2e0763e6d8bef3ff2f0d77f372",
+    "evidence/perf_impl_check_N1000_result.json": "8a93b50bdb5477017471822706d1edeb55b710f60e67bf7d7e255e959d407a3f",
+    "evidence/perf_impl_check_N1000_reverse.log": "9a1a639e32fa7dd8dcbc1cd2f3f42a235f9417ce02fcc153c94efcc80c034704",
+    "evidence/perf_impl_check_N1000_reverse_result.json": "da93dd0b67a8603f93a9f4f10cc6e02cb3e530840d98ae94bdef7bd721ff2cdd",
+    "evidence/perf_impl_check_result.json": "bdd765b4f7911c6cc1fd384271a7889f8f0def6ca2f465ab9055b5fcf0b15475"
+  }
+}

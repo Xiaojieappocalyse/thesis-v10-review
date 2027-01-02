@@ -1,0 +1,9 @@
+N=100 legacy False    0.711s     0.10MB events=0
+N=100 legacy True     1.088s     1.18MB events=100
+N=100 new    False    0.711s     0.10MB events=0
+N=100 new    True     1.092s     1.18MB events=100
+N=300 legacy False    2.220s     0.20MB events=0
+N=300 legacy True     3.073s     3.48MB events=300
+N=300 new    False    2.129s     0.21MB events=0
+N=300 new    True     3.162s     3.48MB events=300
+SAVED perf_impl_check_result.json

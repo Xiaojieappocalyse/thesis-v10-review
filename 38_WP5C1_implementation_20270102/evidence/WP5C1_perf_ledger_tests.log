@@ -1,0 +1,17 @@
+test_append_only_out_blocks_index_and_attribute_mutation (test_day4b_perf_ledger.TestAppendOnlyOut.test_append_only_out_blocks_index_and_attribute_mutation) ... ok
+test_append_only_out_detects_internal_storage_replacement (test_day4b_perf_ledger.TestAppendOnlyOut.test_append_only_out_detects_internal_storage_replacement) ... ok
+test_append_only_out_digest_matches_legacy_and_busy_time (test_day4b_perf_ledger.TestAppendOnlyOut.test_append_only_out_digest_matches_legacy_and_busy_time) ... ok
+test_action_execution_does_not_mutate_task_physical_fields (test_day4b_perf_ledger.TestIndependentComparisonAndPostActionInvariant.test_action_execution_does_not_mutate_task_physical_fields)
+post-action 复用暂缓批准：仅证明当前动作执行路径不改 Task 物理字段。 ... ok
+test_optimized_snapshot_matches_legacy_digest (test_day4b_perf_ledger.TestIndependentComparisonAndPostActionInvariant.test_optimized_snapshot_matches_legacy_digest) ... ok
+test_ledger_consecutive_changes_no_stale_digest (test_day4b_perf_ledger.TestTaskPhysicalLedger.test_ledger_consecutive_changes_no_stale_digest) ... ok
+test_ledger_detects_all_protected_field_changes_and_cache_invalidation (test_day4b_perf_ledger.TestTaskPhysicalLedger.test_ledger_detects_all_protected_field_changes_and_cache_invalidation) ... ok
+test_ledger_detects_task_order_change (test_day4b_perf_ledger.TestTaskPhysicalLedger.test_ledger_detects_task_order_change) ... ok
+test_ledger_modify_and_restore_within_one_call_observability_boundary (test_day4b_perf_ledger.TestTaskPhysicalLedger.test_ledger_modify_and_restore_within_one_call_observability_boundary)
+单次调用内改后恢复：前后快照一致，属既有观测边界，不产生误报也不扩大声称覆盖。 ... ok
+test_policy_mutates_future_task_then_raises_is_detected (test_day4b_perf_ledger.TestTaskPhysicalLedger.test_policy_mutates_future_task_then_raises_is_detected) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.010s
+
+OK

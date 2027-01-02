@@ -1,0 +1,152 @@
+{
+  "generated_at": "2027-01-02T14:28:47+0800",
+  "python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+  "sim_dir": "E:\\临时\\_review_cache\\thesis-v10-review\\v10.3F_implementation_20270102\\sim",
+  "note": "developer-side implementation check only; not independent acceptance evidence",
+  "component": {
+    "legacy": {
+      "busy_time_n1000_us_median": 85.3,
+      "busy_time_samples_us": [
+        72.1,
+        78.2,
+        84.1,
+        84.3,
+        85.3,
+        85.4,
+        85.6,
+        100.5,
+        111.8
+      ],
+      "snapshot_pair_us_median": 4.5417,
+      "snapshot_pair_samples_us": [
+        3.3706,
+        3.8308,
+        4.1109,
+        4.387,
+        4.5417,
+        4.9778,
+        5.0392,
+        5.0847,
+        5.1412
+      ]
+    },
+    "new": {
+      "busy_time_n1000_us_median": 2128.4,
+      "busy_time_samples_us": [
+        1508.2,
+        1891.4,
+        2034.8,
+        2068.5,
+        2128.4,
+        2407.6,
+        2452.9,
+        2567.7,
+        2573.5
+      ],
+      "snapshot_pair_us_median": 6.6754,
+      "snapshot_pair_samples_us": [
+        4.9275,
+        6.2943,
+        6.4077,
+        6.5424,
+        6.6754,
+        7.3298,
+        7.4938,
+        7.7821,
+        9.9502
+      ]
+    }
+  },
+  "100": {
+    "legacy_false": {
+      "elapsed_s": 0.711,
+      "peak_mem_mb": 0.097,
+      "events": 0,
+      "out_records": 100,
+      "util_keys": [
+        "cloud_util",
+        "edge1_util",
+        "edge2_util"
+      ]
+    },
+    "legacy_true": {
+      "elapsed_s": 1.0881,
+      "peak_mem_mb": 1.178,
+      "events": 100,
+      "out_records": 100,
+      "util_keys": [
+        "cloud_util",
+        "edge1_util",
+        "edge2_util"
+      ]
+    },
+    "new_false": {
+      "elapsed_s": 0.7114,
+      "peak_mem_mb": 0.1,
+      "events": 0,
+      "out_records": 100,
+      "util_keys": [
+        "cloud_util",
+        "edge1_util",
+        "edge2_util"
+      ]
+    },
+    "new_true": {
+      "elapsed_s": 1.0922,
+      "peak_mem_mb": 1.181,
+      "events": 100,
+      "out_records": 100,
+      "util_keys": [
+        "cloud_util",
+        "edge1_util",
+        "edge2_util"
+      ]
+    }
+  },
+  "300": {
+    "legacy_false": {
+      "elapsed_s": 2.2203,
+      "peak_mem_mb": 0.204,
+      "events": 0,
+      "out_records": 300,
+      "util_keys": [
+        "cloud_util",
+        "edge1_util",
+        "edge2_util"
+      ]
+    },
+    "legacy_true": {
+      "elapsed_s": 3.0733,
+      "peak_mem_mb": 3.476,
+      "events": 300,
+      "out_records": 300,
+      "util_keys": [
+        "cloud_util",
+        "edge1_util",
+        "edge2_util"
+      ]
+    },
+    "new_false": {
+      "elapsed_s": 2.1289,
+      "peak_mem_mb": 0.212,
+      "events": 0,
+      "out_records": 300,
+      "util_keys": [
+        "cloud_util",
+        "edge1_util",
+        "edge2_util"
+      ]
+    },
+    "new_true": {
+      "elapsed_s": 3.1622,
+      "peak_mem_mb": 3.485,
+      "events": 300,
+      "out_records": 300,
+      "util_keys": [
+        "cloud_util",
+        "edge1_util",
+        "edge2_util"
+      ]
+    }
+  }
+}
