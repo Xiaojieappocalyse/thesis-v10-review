@@ -8,16 +8,18 @@ python -m unittest discover -s tests -p "test_*.py"
 ```
 
 ```text
-Ran 67 tests in 3.7s
+Ran 71 tests in 10.4s
 OK
 ```
 
 ## P0 fixes implemented in this increment
 
 - **P0-1 PolicyContext enforcement**
-  - `policy_context.py`: `GuardedTask` / `GuardedPool` proxies + `guard_decision()`.
-  - `scenario_runner_v103f.run_policy_v103f` passes guarded task/pools to every policy; direct access to `task.output_tokens`, `task.cloud_net`, `pool.busy_count()` now raises `PermissionError` inside runner.
-  - Tests: `test_day4_p0.py::TestPolicyContextEnforce`.
+  - `policy_context.py`: `GuardedTask` / `GuardedPool` proxies + `guard_decision()` + `require_guarded()`.
+  - `policies_v103f.py` / `eval_v103f.py` policy entries reject raw unguarded calls with `TypeError`.
+  - `GuardedTask` / `GuardedPool` block `_task` / `_pool` internal refs; hidden fields raise `PermissionError`.
+  - `scenario_runner_v103f.run_policy_v103f` passes guarded task/pools to every policy; direct access to `task.output_tokens`, `task.cloud_net`, `pool.busy_count()` now raises inside runner.
+  - Tests: `test_day4_p0.py::TestPolicyContextEnforce`, `TestPolicyContextNoBypass`; legacy `policies.make_policies` through guard also works without hidden access.
 - **P0-2 keyed RNG**
   - `rng_keyed.py`: keyed seed = SHA256(`master_seed|event_type|task_id|event_id`); order-independent.
   - `policies_v103f.B3Policy` uses `keyed_uniform(seed, "b3_epsilon", task.tid, 0)`; removed stateful `self.rng`.
@@ -37,9 +39,11 @@ OK
   - runner test for PPO/None all-False: unserved recorded, task consumed, no silent fallback to cloud.
   - env/runner events add `seed/episode_id/simulation_step/mask_source/fallback_reason_code/environment_state_hash`.
 - **P0-5 valid 26D DQN checkpoint**
-  - Manual smoke: DQN trained 4 steps with 26D env, saved, metadata with obs_version/hash, `load_dqn_v103f` loaded, observation_space=(26,), predict worked (temporary files removed). Automated test attempt blocked by path-safety hook; will add with safe fixed fixture later.
+  - Automated `tests/test_day4_checkpoint.py::TestValidCheckpointRoundtrip`: 26D env DQN train 4 steps, save, metadata with obs_version/hash, `load_dqn_v103f` load, observation_space=(26,), predict; wrong schema hash rejected; cleanup safe.
+- **P0-3 all-policy intervention path audit**
+  - `scenario_runner_v103f.policy_path_audit`: covers Static, EDF, Greedy, B3-2, PPO, DQN; verifies mask diffs only business bits and events identical before first mask diff; test passes.
 
 ## Still open (not claimed pass)
 
-- 26D evaluate CLI/CSV/formal output directory; C-03 E1 semantics freeze; T7 E0 golden regression; statistics pre-registration; independent clean-env rerun; full P1 audit evidence; valid DQN checkpoint automated test.
+- 26D evaluate CLI/CSV/formal output directory; C-03 E1 semantics freeze; T7 E0 golden regression; statistics pre-registration; independent clean-env rerun; full Gate B/C raw evidence.
 - **5,790 remains NO-GO.**
