@@ -1,0 +1,7 @@
+411b16c636da3d4765fac007a208b23781b0f20646410018b51889e587819f79  审查包_v1.3rev3修订说明_20270102.md  (8267 bytes)
+f3499ae807022bb61bf8fc894337d0513b5761cda0c62915ad693bd363f1a4c4  附件_AGENTS_v1.3rev3_副本.md  (37916 bytes)
+4c4b15d4a1dedad48ee9dededc32f7c3286c7671250771433f0b790c38edecec  附件_equivalence_whitelist.yaml  (3714 bytes)
+fc2b90c18f0ce69ae87d5620e0db674b92aa68722525e32f849fccbbc18ad492  附件_legacy_import_decisions.md  (7774 bytes)
+ebb2526fd75782a50e078e87213b6b3f3f05fa3308bb2419e611a9009c0feaa2  附件_legacy_sync_status.yaml  (3622 bytes)
+70f4ed0210d29640b1dc83d2277828e193c29b8ac6fb65ba54a77f3a7fdbae98  附件_open_followups.md  (2596 bytes)
+11479769df3ed75b3a36d5d2578fd8edab3f4232cc0bf81586d2ef94ba26492d  附件_第二轮审查结论_GPT_全文.md  (13414 bytes)

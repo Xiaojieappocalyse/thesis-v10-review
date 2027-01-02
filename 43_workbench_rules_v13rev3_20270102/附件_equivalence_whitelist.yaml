@@ -1,0 +1,54 @@
+# 等价比对白名单（唯一来源）
+# 依据 AGENTS.md v1.3 §1.1 与 §14 C6：迁移等价验证（tools/verify_pass1_equivalence.py、
+# pilot 逐字节比对）与切换门 C6 共用本文件，任何章节不得另行维护白名单。
+# 来源：GPT 审查 §三-2 + 独立核验 + 负责人 2027-01-02 裁定。
+#
+# v1.3-rev3（依第二轮审查意见 P1 收紧）：
+#   - 每个字段给出精确 JSON 路径与差异策略；路径已对照 workbench 源码实测核实；
+#   - 代码指纹从"普通噪声忽略"改为 record_and_validate_separately（规则见 rules 第 5 条）。
+schema: equivalence-whitelist/2
+
+fields:
+  - name: timestamp
+    paths: ["$.timestamp"]
+    policy: ignore_value
+    validated_at: "src/sim/train_ppo.py:186, train_dqn.py:98, three_arm.py:133, evaluate_all.py:206, zero_shot_eval.py:73（metadata.json）"
+    note: 运行时间字符串（%Y-%m-%d %H:%M:%S），值必异，允许忽略。
+
+  - name: absolute_path
+    paths: ["$.model_path", "$.checkpoints", "$.best_dir", "$.command"]
+    policy: ignore_value
+    validated_at: "src/sim/train_ppo.py:171-186（model_path/checkpoints/best_dir 或为机器相关路径；command 为 argv 拼接，含路径）"
+    note: 机器相关的绝对路径与命令行。
+
+  - name: git_commit
+    paths: ["$.code_commit"]
+    policy: normalize_to_recorded_target
+    validated_at: "src/sim/experiment_manifest.py:61（code_commit = git rev-parse HEAD）；src/sim/version.py:28"
+    note: >-
+      运行时读取的 git HEAD。两侧值不同是预期（旧线 commit vs workbench commit），
+      但每侧值必须等于该侧登记的目标 commit（旧线侧=对应源提交，workbench 侧=对应导入提交），
+      以登记值归一化后再比较，不允许任意差异。
+
+  - name: interpreter_path
+    paths: ["$.interpreter_path"]
+    policy: ignore_value
+    status: registered_unobserved
+    note: >-
+      受控输出中未观察到同名字段（pilot config.json 的 interpreter 为人工说明字段，不参与逐字节比对）。
+      保留登记仅为未来字段出现时生效；未登记的新路径按 rules 第 2 条走修改流程。
+
+  - name: code_fingerprint
+    paths: ["$.core_sha256", "$.code_sha256"]
+    policy: record_and_validate_separately
+    validated_at: "src/sim/train_ppo.py:176, three_arm.py:135, train_dqn.py:97, evaluate_all.py:208, zero_shot_eval.py:75, experiment_manifest.py:61"
+    note: >-
+      代码指纹按设计随字节变化，但不得当作普通噪声丢弃——核验规则见 rules 第 5 条。
+
+rules:
+  - "1. 白名单字段之外的输出差异一律视为不一致，不得扩充解释。"
+  - "2. 新增字段或新增路径必须提交本文件的修改记录并说明理由，不得在比对脚本中硬编码。"
+  - "3. 路径匹配精确到 JSON 路径；未列入本文件的路径出现同名字段，不自动豁免。"
+  - "4. 结构校验不豁免：字段存在性、类型、嵌套结构必须两侧一致；仅值可按 policy 处理。"
+  - "5. code_fingerprint 独立核验（record_and_validate_separately）：(a) 两侧指纹值必须完整记入比对报告，不得丢弃；(b) 每侧自校：输出记录的指纹值必须等于该侧代码现场计算的指纹（core_sha256/code_sha256 按其定义对自身源字节重算），不自校即比对失败；(c) 两侧不同不作为噪声豁免；差异仅允许来源于该次导入在 pass1_rewrite_log*.csv 登记的机械改写字节集，无法归因的差异按不一致处理。"
+  - "6. 未列入白名单的运行时长字段（如 metadata.json 的 duration_s）及其他机器相关字段当前不豁免；如需豁免必须走第 2 条修改流程。"

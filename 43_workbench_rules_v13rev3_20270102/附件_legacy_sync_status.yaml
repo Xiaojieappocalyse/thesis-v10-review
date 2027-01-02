@@ -1,0 +1,50 @@
+# 旧线跟踪状态（AGENTS.md v1.3 §1.1；每次接受新导入、冻结或切换门核验前必须刷新）
+# 来源：GPT 审查 §三-1（P0）+ 负责人 2027-01-02 裁定 + 第二轮审查意见（2027-01-02，P0：水位字段语义拆分）。
+#
+# v1.3-rev3 把原先含糊的 workbench_imported_through 拆成三个不复用的水位字段：
+#   last_checked_repo_head      最近一次核对过的旧线仓库 main HEAD（含证据/分发提交）
+#   last_reconciled_code_head   最近一次完成"代码变更对账"的源提交（受控代码水位，只有受控代码提交才推进）
+#   last_code_commit_imported   实际导入 workbench 的最后一个源代码提交（对应 workbench 的导入提交）
+#
+# 审查包分发提交（distribution-only）口径（暂定，待负责人裁定确认）：
+#   - 仅新增编号审查/分发目录、未触及 v10.3F_implementation_20270102/sim 的提交：
+#     * 不推进 last_reconciled_code_head / last_code_commit_imported；
+#     * 必须逐条登记于 docs/migration/legacy_import_decisions.md；
+#     * 仅在核对后刷新 last_checked_repo_head / last_reconciled_at。
+#   - 本文件是打包时刻的快照：上传本审查包本身会产生一个此类分发提交（见
+#     distribution_commits_declared_pending），属预期，不构成未登记的代码变更。
+schema: legacy-sync/2
+legacy_repo: Xiaojieappocalyse/thesis-v10-review
+legacy_repo_url: https://github.com/Xiaojieappocalyse/thesis-v10-review.git
+branch: main
+
+last_checked_at: "2027-01-02T21:10:00+08:00"
+last_checked_repo_head: a994c6840a783cd7f148d1f58d572b8475872f98  # 打包本包时的仓库 HEAD
+last_reconciled_at: "2027-01-02T20:57:00+08:00"
+last_reconciled_code_head: 94d5b3d03aa20c31aa51f42f54f9b648d2e85ab8  # 最后触及受控代码的源提交（已对账）
+last_code_commit_imported: 94d5b3d03aa20c31aa51f42f54f9b648d2e85ab8  # → workbench d1870b1
+workbench_b1_commit: ad80c2f1e6bb1c00504fb0ebdb207938667a19b6  # workbench 侧 B1 导入状态（非旧线水位）
+
+identity_verified:
+  checked_head_is_legacy_main: true   # git ls-remote origin main 与本地 fetch 一致
+  sim_tree_at_checked_head_equals_B1: true  # sim 75 文件逐 blob sha256 与 ad80c2f、94d5b3d 相同
+  merged_in_range: false              # 32f73179..a994c68 线性 17 提交，0 merge
+
+range_audited: 32f73179..a994c68
+range_commit_count: 17
+code_touching_commits: 2               # ebd9dec（→ eb74a6e）、94d5b3d（→ d1870b1）
+unresolved_code_commits: 0
+
+# 打包后预期出现的分发提交：上传本包将生成，登记去向见 decisions 表
+distribution_commits_declared_pending:
+  - expected_after: a994c6840a783cd7f148d1f58d572b8475872f98
+    expected_content: "第三轮审查包分发副本（43_ 目录，distribution-only，不触及 sim）"
+    registration: "docs/migration/legacy_import_decisions.md 第 18 行（上传后补登）"
+
+notes: >-
+  旧线仓库 = thesis-v10-review，同时承载受控源码（v10.3F_implementation_20270102/）与审查/证据目录。
+  核对区间 32f73179..a994c68 共 17 个提交，仅 2 个触及受控代码（ebd9dec→eb74a6e、94d5b3d→d1870b1），
+  其余 15 个为证据/文档/分发副本，逐个已登记于 legacy_import_decisions.md。
+  a994c68 为第二轮审查包分发副本（42_ 目录 9 个文件）；其后的分发提交不改变代码水位。
+  对账细节见 docs/migration/旧线HEAD身份与16提交对账核验_20270102.md。
+  待负责人裁定事项：GitHub 仓库"冻结上游 vs 分发渠道"双重角色界定（审计 D-1）及其编号目录规则（D-2）。
