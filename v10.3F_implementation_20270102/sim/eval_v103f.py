@@ -45,6 +45,7 @@ def make_ppo_policy_v103f(model, scenario="E4", state_model=None, mask_tf=False)
         if not bool(mask[idx]):
             raise RuntimeError(f"PPO 选择非法动作 {idx}；mask={mask.tolist()}")
         return LAYERS[idx]
+    choose.policy_context_name = "PPO"
     return choose
 
 
@@ -78,4 +79,5 @@ def make_dqn_policy_v103f(model, scenario="E4", state_model=None, mask_tf=False)
         if not bool(mask[idx]):
             raise RuntimeError("DQN 选择非法动作")
         return LAYERS[idx]
+    choose.policy_context_name = "DQN"
     return choose
