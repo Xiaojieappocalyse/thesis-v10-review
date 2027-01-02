@@ -148,18 +148,18 @@ class TestD3_3(unittest.TestCase):
         tasks = [_task(0, local=True, cloud=False), _task(1, local=False, cloud=False, edge=(False, False))]
         # 非法请求 → 记录回退
         _, _, ev = run_policy_v103f(tasks[:1], lambda t, e, c: "cloud", scenario="E4",
-                                    state_model=sm, policy_name="bad")
+                                    state_model=sm, policy_name="Greedy")
         self.assertEqual(ev[0]["requested_action"], 3)
         self.assertTrue(ev[0]["forced_fallback"])
         self.assertNotEqual(ev[0]["executed_action"], 3)
         # 无合法动作 → unserved，不随机执行
         _, _, ev2 = run_policy_v103f(tasks[1:], lambda t, e, c: "cloud", scenario="E4",
-                                     state_model=sm, policy_name="bad")
+                                     state_model=sm, policy_name="Greedy")
         self.assertTrue(ev2[0]["unserved"])
         self.assertEqual(ev2[0]["executed_action"], -1)
         # 正常合法动作
         _, _, ev3 = run_policy_v103f(tasks[:1], lambda t, e, c: "edge1", scenario="E4",
-                                     state_model=sm, policy_name="ok")
+                                     state_model=sm, policy_name="Greedy")
         self.assertFalse(ev3[0]["forced_fallback"])
         self.assertFalse(ev3[0]["unserved"])
 
