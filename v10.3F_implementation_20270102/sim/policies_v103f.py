@@ -7,7 +7,7 @@ from policies import _ept, nearest_edge
 from business_mask import final_mask, legal_actions
 from obs_v103f import scenario_obs_state
 from rng_keyed import keyed_uniform
-from policy_context import require_guarded
+from policy_context import register_factory_policy, require_guarded
 
 LAYERS = ("local", "edge1", "edge2", "cloud")
 
@@ -62,6 +62,7 @@ def make_policies_v103f(seed=0, scenario="E4", state_model=None):
 
     def _tag(fn, ctx_name):
         fn.policy_context_name = ctx_name
+        register_factory_policy(ctx_name, fn)
         return fn
 
     return {
@@ -144,4 +145,9 @@ class B3Policy:
 def make_b3_policies_v103f(seed=0, scenario="E4", state_model=None):
     bases = make_policies_v103f(seed=seed, scenario=scenario, state_model=state_model)
     base = bases["greedy_ept"]
-    return {f"B3-{v}": B3Policy(v, scenario, state_model, base, seed) for v in range(1, 7)}
+    out = {}
+    for v in range(1, 7):
+        impl = B3Policy(v, scenario, state_model, base, seed)
+        register_factory_policy("B3", impl)
+        out[f"B3-{v}"] = impl
+    return out

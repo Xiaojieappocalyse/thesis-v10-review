@@ -19,7 +19,7 @@ from business_mask import final_mask, legal_actions, physical_mask, business_mas
 from load_state_model import RunStateModel
 from generator import generate
 from gym_env_v103f import EdgeOffloadEnvV103F
-from policy_context import guard_decision, resolve_policy_context
+from policy_context import TRUSTED_POLICIES, guard_decision, resolve_policy_context
 
 LAYERS = ("local", "edge1", "edge2", "cloud")
 
@@ -49,16 +49,79 @@ def state_hash(state_model):
     return hashlib.sha256(json.dumps(payload, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
-def _env_physical_initial(env, obs):
-    # 比较两臂初始环境物理状态（不含观测 dim26 / 业务 mask 差异）
-    return {
-        "seed0": env.seed0,
-        "edge_avail": [list(map(float, a)) for a in env.edge_avail],
-        "cloud_avail": [float(x) for x in env.cloud_avail],
-        "n_tasks": len(env.tasks),
-        "chains_initial_len": {k: [len(ch.triples) for ch in v] for k, v in env.chains.items()},
-        "obs_1_25": [round(float(x), 6) for x in obs[:25]],
+def _canonical_json_sha256(payload):
+    raw = json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                     separators=(",", ":"), default=str).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _task_physical_key(t):
+    """任务物理属性（不含 zone/cloud_allowed/edge_allowed 业务约束字段）。"""
+    return _task_key(t, include_business=False)
+
+
+def tasks_physical_hash(tasks):
+    return _canonical_json_sha256([_task_physical_key(t) for t in tasks])
+
+
+def physical_state_snapshot(env, obs=None):
+    """Gym v103f 环境的完整物理状态快照（不含业务 mask / 观测 dim26）。
+
+    覆盖：任务流物理属性、状态时间线、任务指针、各层节点可用时刻、所有槽位预约链、
+    完成事件堆、np_random 状态以及观测 1–25 维。
+    """
+    snap = {
+        "seed0": int(env.seed0),
+        "task_index": int(getattr(env, "i", 0)),
+        "tasks_physical_sha256": tasks_physical_hash(env.tasks),
+        "state_model_sha256": state_hash(getattr(env, "state_model", None)),
+        "edge_avail": [[round(float(x), 9) for x in a] for a in env.edge_avail],
+        "cloud_avail": [round(float(x), 9) for x in env.cloud_avail],
+        "chains_triples": {
+            layer: [[[round(float(v), 9) for v in tr] for tr in ch.triples]
+                    for ch in chs]
+            for layer, chs in env.chains.items()
+        },
+        "events_heap": [
+            [round(float(v), 9) if isinstance(v, (int, float, np.floating)) else v
+             for v in ev]
+            for ev in getattr(env, "_events", [])
+        ],
     }
+    np_rng = getattr(env, "_np_random", None)
+    if np_rng is not None:
+        snap["rng_state"] = str(np_rng.bit_generator.state)
+    if obs is not None:
+        snap["obs_1_25"] = [round(float(x), 6) for x in obs[:25]]
+    return snap
+
+
+def physical_state_hash(env, obs=None):
+    return _canonical_json_sha256(physical_state_snapshot(env, obs))
+
+
+def runner_physical_state_hash(pools, tasks_physical, t, ai):
+    """事件 runner 的完整物理状态哈希：静态任务流 + 三个池的 busy/pending/out。"""
+    dyn = {
+        "time": round(float(t), 9),
+        "arrival_index": int(ai),
+        "pools": {
+            p.layer: {
+                "slots": int(p.slots),
+                "busy": [[round(float(e), 9), int(tid), int(task.tid)]
+                         for e, tid, task in p.busy],
+                "pending": [int(task.tid) for task in p.pending],
+                "out": [[int(task.tid), str(layer), round(float(s), 9), round(float(e), 9)]
+                        for task, layer, s, e in p.out],
+            }
+            for p in pools
+        },
+    }
+    return _canonical_json_sha256({"tasks_physical_sha256": tasks_physical, "dynamic": dyn})
+
+
+def _env_physical_initial(env, obs):
+    return physical_state_snapshot(env, obs)
 
 
 def pair_audit(env_e4, env_neu, state_model, obs_e4=None, obs_neu=None):
@@ -135,12 +198,25 @@ def intervention_audit(env_e4, env_neu, state_model):
     business_diff = business_mask(t0, "E4") ^ business_mask(env_neu.tasks[0], "E4-neutral")
     audit["mask_diff_only_business"] = bool(np.array_equal(diff, diff & business_diff))
     audit["obs_dim26_e4_neu"] = (float(obs_e4[25]), float(obs_neu[25]))
+    # B4：probe 前后完整物理状态快照与哈希
+    pre_e4 = physical_state_snapshot(env_e4, obs_e4)
+    pre_neu = physical_state_snapshot(env_neu, obs_neu)
+    audit["pre_state_snapshot"] = pre_e4
+    audit["pre_state_hash"] = _canonical_json_sha256(pre_e4)
+    audit["pre_state_neu_hash"] = _canonical_json_sha256(pre_neu)
+    audit["pre_state_equal"] = (pre_e4 == pre_neu)
     # 同一合法动作下 reward/执行/下一状态 1–25 应一致（业务差异之外规则一致）
     legal_both = [i for i in range(4) if bool(m4[i]) and bool(mn[i])]
     if legal_both:
         a = int(legal_both[0])
         o4, r4, _te4, _tr4, i4 = env_e4.step(a)
         on, rn, _ten, _trn, in_ = env_neu.step(a)
+        post_e4 = physical_state_snapshot(env_e4, o4)
+        post_neu = physical_state_snapshot(env_neu, on)
+        audit["post_state_snapshot"] = post_e4
+        audit["post_state_hash"] = _canonical_json_sha256(post_e4)
+        audit["post_state_neu_hash"] = _canonical_json_sha256(post_neu)
+        audit["post_state_equal"] = (post_e4 == post_neu)
         audit.update({
             "probe_action": a,
             "probe_reward_equal": bool(abs(float(r4) - float(rn)) < 1e-12),
@@ -165,6 +241,10 @@ def assert_intervention_boundary(audit):
         raise AssertionError("intervention: env masks do not match final_mask formula")
     if not audit.get("mask_diff_only_business"):
         raise AssertionError("intervention: mask diff is not only business mask")
+    if not audit.get("pre_state_equal") or audit.get("pre_state_hash") != audit.get("pre_state_neu_hash"):
+        raise AssertionError("intervention: pre physical state differs")
+    if not audit.get("post_state_equal") or audit.get("post_state_hash") != audit.get("post_state_neu_hash"):
+        raise AssertionError("intervention: post physical state differs")
     for k in ("probe_reward_equal", "probe_executed_equal", "probe_next_obs_1_25_equal"):
         if k in audit and not audit[k]:
             raise AssertionError(f"intervention: same-action probe mismatch: {k}")
@@ -222,7 +302,8 @@ def policy_path_audit(tasks, policies_e4, policies_neu, state_model):
 
 def _event_record(task, t, policy_name, scenario, mask, requested, executed,
                   forced_fallback, rejection_reason, unserved, state,
-                  seed=0, episode_id=0, simulation_step=0):
+                  seed=0, episode_id=0, simulation_step=0,
+                  environment_state_hash=""):
     return {
         "task_id": task.tid, "seed": int(seed), "episode_id": int(episode_id),
         "simulation_step": int(simulation_step),
@@ -236,9 +317,7 @@ def _event_record(task, t, policy_name, scenario, mask, requested, executed,
         "fallback_reason_code": rejection_reason if forced_fallback else "",
         "unserved": bool(unserved),
         "action_mask": [bool(x) for x in mask],
-        "environment_state_hash": hashlib.sha256(
-            f"{scenario}|{policy_name}|{task.tid}|{t:.9f}|{requested}|{executed}|"
-            f"{','.join('1' if x else '0' for x in mask)}".encode("utf-8")).hexdigest(),
+        "environment_state_hash": environment_state_hash,
         "grid_load_level": state.grid_load_level,
         "fault_state": state.fault_state,
     }
@@ -250,16 +329,15 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
     """事件仿真 v103f：每任务用 final_mask 校验；返回 (records, util, events)。"""
     if scenario in ("E3", "E4", "E4-neutral") and state_model is None:
         raise ValueError(f"scenario {scenario} requires state_model")
-    ctx_name = resolve_policy_context(policy_name)  # 未注册身份直接拒绝
-    fn_ctx = getattr(choose_layer, "policy_context_name", None)
-    if fn_ctx is not None and fn_ctx != ctx_name:
-        raise ValueError(f"policy identity mismatch: policy_name={policy_name!r}→{ctx_name}, callable tagged {fn_ctx!r}")
+    # 可信策略注册表：身份白名单 + callable 对象登记 + 标签防篡改
+    ctx_name = TRUSTED_POLICIES.verify(policy_name, choose_layer)
     edges = [_Pool(k, f"edge{i+1}") for i, k in enumerate(C.EDGE_SLOTS)]
     cloud = _Pool(C.CLOUD_SLOTS, "cloud")
     pools = edges + [cloud]
     local_out = []
     events = []
     arrivals = sorted(tasks, key=lambda x: (x.arrival, x.tid))
+    tasks_physical = tasks_physical_hash(arrivals)
     ai, n = 0, len(arrivals)
     horizon = C.SIM_HOURS * 3600.0
     if load_view is not None:
@@ -314,7 +392,9 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
                                             req_idx, exe_idx, forced_fallback,
                                             rejection_reason, unserved, state,
                                             seed=seed, episode_id=episode_id,
-                                            simulation_step=ai - 1))
+                                            simulation_step=ai - 1,
+                                            environment_state_hash=runner_physical_state_hash(
+                                                pools, tasks_physical, t, ai - 1)))
             if unserved:
                 continue
             if executed == "local":

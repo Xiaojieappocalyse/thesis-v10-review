@@ -11,7 +11,7 @@ from obs_v103f import (build_obs_vector_v103f, scenario_obs_state,
                        validate_obs_meta, OBS_SCHEMA_HASH)
 from business_mask import final_mask
 from load_state_model import RunStateModel
-from policy_context import require_guarded
+from policy_context import register_factory_policy, require_guarded
 
 LAYERS = ("local", "edge1", "edge2", "cloud")
 
@@ -46,6 +46,7 @@ def make_ppo_policy_v103f(model, scenario="E4", state_model=None, mask_tf=False)
             raise RuntimeError(f"PPO 选择非法动作 {idx}；mask={mask.tolist()}")
         return LAYERS[idx]
     choose.policy_context_name = "PPO"
+    register_factory_policy("PPO", choose)
     return choose
 
 
@@ -80,4 +81,5 @@ def make_dqn_policy_v103f(model, scenario="E4", state_model=None, mask_tf=False)
             raise RuntimeError("DQN 选择非法动作")
         return LAYERS[idx]
     choose.policy_context_name = "DQN"
+    register_factory_policy("DQN", choose)
     return choose

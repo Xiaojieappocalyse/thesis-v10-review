@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -34,9 +35,18 @@ class TestValidCheckpointRoundtrip(unittest.TestCase):
                     target_update_interval=5, policy_kwargs=dict(net_arch=[16, 16]),
                     seed=1, verbose=0)
         model.learn(total_timesteps=4)
-        mp = "tests/_qa_26d_dqn.zip"
-        meta = "tests/_qa_26d_dqn.meta.json"
-        try:
+        repo_tests = os.path.dirname(os.path.abspath(__file__))
+        with tempfile.TemporaryDirectory(prefix="v103f_qa_ckpt_") as tmp:
+            mp = os.path.join(tmp, "qa_26d_dqn.zip")
+            meta = os.path.join(tmp, "qa_26d_dqn.meta.json")
+            # 唯一临时目录，不落在源码/测试目录内，避免覆盖或删除已有文件
+            try:
+                inside_tests = os.path.commonpath([tmp, repo_tests]) == tmp
+            except ValueError:  # Windows 不同盘符
+                inside_tests = False
+            self.assertFalse(inside_tests)
+            self.assertFalse(os.path.exists(mp))
+            self.assertFalse(os.path.exists(meta))
             model.save(mp)
             with open(meta, "w", encoding="utf-8") as f:
                 json.dump({"obs_meta": {"obs_version": OBS_VERSION_V103F,
@@ -52,11 +62,9 @@ class TestValidCheckpointRoundtrip(unittest.TestCase):
                                         "obs_schema_hash": "bad"}}, f)
             with self.assertRaises(RuntimeError):
                 load_dqn_v103f(mp, meta)
-        finally:
-            if os.path.exists(mp):
-                os.remove(mp)
-            if os.path.exists(meta):
-                os.remove(meta)
+            # 临时目录内不残留哨兵文件；退出 with 后目录整体清理
+            self.assertEqual(sorted(os.listdir(tmp)), ["qa_26d_dqn.meta.json", "qa_26d_dqn.zip"])
+        self.assertFalse(os.path.exists(tmp))
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ from generator import Task
 from env import _Pool
 from load_state_model import RunStateModel
 from policy_context import (GuardedTask, GuardedPool, PolicyContext,
-                            guard_decision, require_guarded)
+                            guard_decision, register_test_policy, require_guarded)
 from policies_v103f import make_policies_v103f, make_b3_policies_v103f
 from scenario_runner_v103f import run_policy_v103f
 from eval_v103f import make_ppo_policy_v103f, make_dqn_policy_v103f
@@ -135,6 +135,8 @@ class TestIdentityBinding(unittest.TestCase):
             lambda t, e, c: object.__getattribute__(t, "_task"),
             lambda t, e, c: t.output_tokens,
         ):
+            # 显式登记为 Greedy 后再逃逸，确保被信息接口而非注册表提前挡下
+            register_test_policy("Greedy", fn)
             with self.assertRaises((PermissionError, TypeError, AttributeError)):
                 run_policy_v103f([t], fn, scenario="E4", state_model=sm,
                                  policy_name="Greedy")

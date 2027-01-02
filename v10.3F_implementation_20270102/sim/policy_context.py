@@ -9,9 +9,14 @@
   的策略信息接口（如需对抗任意恶意策略，应使用进程隔离）。
 """
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Tuple
 
 import numpy as np  # noqa: F401 (kept for callers expecting numeric helpers)
+
+# 私有注册令牌：只有本模块提供的 register_factory_policy / register_test_policy
+# 能向可信策略注册表写入；调用方不能仅靠设置 callable.policy_context_name 伪装身份。
+_REGISTRY_TOKEN = object()
 
 POLICY_NAMES = ("DQN", "Greedy", "B3", "EDF", "Static", "PPO")
 HIDDEN_TASK_ATTRS = ("output_tokens", "cloud_net")
@@ -27,7 +32,7 @@ POOL_FIELDS = (
 )
 STATE_FIELDS = ("t", "load_index", "grid_load_level", "fault_state", "state")
 
-POLICY_CONTEXT_ALIASES = {
+POLICY_CONTEXT_ALIASES = MappingProxyType({
     "Static": "Static", "static": "Static", "static_rule": "Static",
     "EDF": "EDF", "edf": "EDF", "nearest_feasible": "EDF",
     "Greedy": "Greedy", "greedy": "Greedy", "greedy_ept": "Greedy",
@@ -36,7 +41,7 @@ POLICY_CONTEXT_ALIASES = {
     "B3": "B3", **{f"B3-{i}": "B3" for i in range(1, 7)}, "b3": "B3",
     "PPO": "PPO", "ppo": "PPO", "ppo_test": "PPO",
     "DQN": "DQN", "dqn": "DQN",
-}
+})
 
 
 def resolve_policy_context(policy_name):
@@ -44,6 +49,93 @@ def resolve_policy_context(policy_name):
     if not isinstance(policy_name, str) or policy_name not in POLICY_CONTEXT_ALIASES:
         raise ValueError(f"unregistered policy identity: {policy_name!r}")
     return POLICY_CONTEXT_ALIASES[policy_name]
+
+
+@dataclass(frozen=True, slots=True)
+class _TrustedEntry:
+    identity: str
+    tag: object
+    impl: object
+    impl_type: str
+    source: str
+
+
+class TrustedPolicyRegistry:
+    """可信策略实现注册表：身份 ↔ 具体 callable 对象双向绑定。
+
+    - 仅持有私有 token 的本模块注册入口可写入；
+    - 按 callable 对象身份（id + `is`）与标签快照双重校验，
+      使“自定义 callable 伪造 policy_context_name”和“替换/篡改已注册对象”均失败；
+    - 同进程内若恶意代码直接改写私有字典或源码，不属于本信息接口隔离模型
+      （需要进程隔离），故不宣称恶意代码沙箱。
+    """
+
+    def __init__(self):
+        self._entries = {}
+        self._frozen = False
+
+    def register(self, identity, impl, *, source, token):
+        if token is not _REGISTRY_TOKEN:
+            raise PermissionError("禁止绕过工厂/测试夹具注册可信策略")
+        if self._frozen:
+            raise PermissionError("可信策略注册表已冻结，禁止新增或替换实现")
+        if not callable(impl):
+            raise TypeError("策略实现必须可调用")
+        canon = resolve_policy_context(identity)
+        tag = getattr(impl, "policy_context_name", None)
+        if tag is not None and tag != canon:
+            raise ValueError(f"策略标签 {tag!r} 与注册身份 {canon!r} 不一致")
+        key = id(impl)
+        existing = self._entries.get(key)
+        if existing is not None:
+            if existing.impl is not impl or existing.identity != canon or existing.tag != tag:
+                raise ValueError("禁止替换已注册策略实现")
+            return existing
+        entry = _TrustedEntry(canon, tag, impl, type(impl).__qualname__, source)
+        self._entries[key] = entry
+        return entry
+
+    def verify(self, identity, impl):
+        """校验 callable 是否已按该身份登记且未被替换/改标签；返回规范身份。"""
+        canon = resolve_policy_context(identity)
+        entry = self._entries.get(id(impl))
+        if entry is None or entry.impl is not impl:
+            raise ValueError(f"未登记的策略实现，禁止以 {canon!r} 身份执行")
+        if entry.identity != canon:
+            raise ValueError(
+                f"策略身份不匹配：实现登记为 {entry.identity!r}，调用声明 {canon!r}")
+        current_tag = getattr(impl, "policy_context_name", None)
+        if current_tag != entry.tag:
+            raise ValueError(
+                f"已登记策略标签被篡改：登记 {entry.tag!r}，当前 {current_tag!r}")
+        return canon
+
+    def entries_snapshot(self):
+        """仅供审计/证据：返回 (身份, 来源, 标签, 实现类型) 不可变快照。"""
+        return tuple(sorted(
+            (e.identity, e.source, str(e.tag), e.impl_type)
+            for e in self._entries.values()))
+
+    def freeze(self):
+        self._frozen = True
+
+    def is_frozen(self):
+        return self._frozen
+
+
+TRUSTED_POLICIES = TrustedPolicyRegistry()
+
+
+def register_factory_policy(identity, impl):
+    """生产策略工厂在构造实现后调用，完成身份↔实现登记。"""
+    return TRUSTED_POLICIES.register(
+        identity, impl, source="factory", token=_REGISTRY_TOKEN)
+
+
+def register_test_policy(identity, impl):
+    """测试夹具显式登记；仍受身份/标签绑定检查，不等同于生产策略注册。"""
+    return TRUSTED_POLICIES.register(
+        identity, impl, source="test_fixture", token=_REGISTRY_TOKEN)
 
 
 @dataclass(frozen=True, slots=True)

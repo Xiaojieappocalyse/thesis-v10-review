@@ -1,0 +1,124 @@
+=== Day4B clean-env independent rerun (developer-side evidence, NOT acceptance) ===
+timestamp: 2027-01-02T10:40:54
+python: 3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]
+executable: C:\Python314\python.exe
+platform: Windows-11-10.0.26200-SP0
+dependencies: {'numpy': '2.3.5', 'torch': '2.10.0+cpu', 'gymnasium': '1.4.0', 'stable_baselines3': '2.9.2', 'sb3_contrib': '2.9.2'}
+clean_dir: C:\Users\HP\AppData\Local\Temp\v103f_clean_env_0zivuajm
+source_scope: controlled sim/ files from SOURCE_MANIFEST_sha256.txt only (no models/logs/results/__pycache__/.mimosa)
+copied_files: 71
+copied_sha256_mismatches: []
+command: C:\Python314\python.exe -E -m unittest discover -s tests -p test_*.py -v
+isolation_flags: -E (ignore PYTHONPATH and other PYTHON* env vars; installed site-packages allowed)
+caveat: local clean temp dir, NOT a GitHub checkout (reviewer-side 403 blocked upload); NOT third-party hardware
+exit_code: 0
+--- stdout ---
+
+--- stderr ---
+test_cloud_blocked_by_business_mask (test_action_mask.TestActionMask.test_cloud_blocked_by_business_mask) ... ok
+test_e0_e3_cloud_open (test_action_mask.TestActionMask.test_e0_e3_cloud_open) ... ok
+test_edge_policy_mask_and_neutral (test_action_mask.TestActionMask.test_edge_policy_mask_and_neutral) ... ok
+test_fallback_does_not_silently_use_cloud (test_action_mask.TestActionMask.test_fallback_does_not_silently_use_cloud) ... ok
+test_get_masks_and_invalid_scenario (test_action_mask.TestActionMask.test_get_masks_and_invalid_scenario) ... ok
+test_local_blocked_by_physical_mask (test_action_mask.TestActionMask.test_local_blocked_by_physical_mask) ... ok
+test_no_legal_action_is_explicit (test_action_mask.TestActionMask.test_no_legal_action_is_explicit) ... ok
+test_pending_boundaries_and_loads (test_busy_count.TestBusyCount.test_pending_boundaries_and_loads) ... ok
+test_pool_counts_and_frac (test_busy_count.TestBusyCount.test_pool_counts_and_frac) ... ok
+test_restricted_view_does_not_expose_hidden_count (test_busy_count.TestBusyCount.test_restricted_view_does_not_expose_hidden_count) ... ok
+test_zero_or_negative_slots_rejected (test_busy_count.TestBusyCount.test_zero_or_negative_slots_rejected) ... ok
+test_dqn_loader_rejects_old_meta (test_day3_integration.TestD3_0.test_dqn_loader_rejects_old_meta) ... ok
+test_evaluate_v103f_smoke (test_day3_integration.TestD3_0.test_evaluate_v103f_smoke) ... ok
+test_pair_contract_and_tamper (test_day3_integration.TestD3_1.test_pair_contract_and_tamper) ... ok
+test_pair_independent_objects (test_day3_integration.TestD3_1.test_pair_independent_objects) ... ok
+test_masked_target_and_online (test_day3_integration.TestD3_2.test_masked_target_and_online) ... ok
+test_missing_cloud_allowed_raises (test_day3_integration.TestD3_2.test_missing_cloud_allowed_raises) ... ok
+test_ppo_all_false_mask_returns_none_without_sampling (test_day3_integration.TestD3_2.test_ppo_all_false_mask_returns_none_without_sampling) ... ok
+test_rules_cannot_choose_cloud_when_disallowed (test_day3_integration.TestD3_2.test_rules_cannot_choose_cloud_when_disallowed) ... ok
+test_events_illegal_and_unserved (test_day3_integration.TestD3_3.test_events_illegal_and_unserved) ... ok
+test_policy_context_permissions (test_day3_integration.TestD3_4.test_policy_context_permissions) ... ok
+test_valid_26d_checkpoint_roundtrip (test_day4_checkpoint.TestValidCheckpointRoundtrip.test_valid_26d_checkpoint_roundtrip) ... ok
+test_policy_path_audit_six_policy_classes (test_day4_p0.TestAllPoliciesIntervention.test_policy_path_audit_six_policy_classes) ... ok
+test_intervention_boundary (test_day4_p0.TestInterventionAudit.test_intervention_boundary) ... ok
+test_b3_uses_keyed_rng_not_stateful (test_day4_p0.TestKeyedRNG.test_b3_uses_keyed_rng_not_stateful) ... ok
+test_cross_arm_and_event_namespace (test_day4_p0.TestKeyedRNG.test_cross_arm_and_event_namespace) ... ok
+test_order_independent (test_day4_p0.TestKeyedRNG.test_order_independent) ... ok
+test_manifest_and_hash (test_day4_p0.TestManifestAndSchema.test_manifest_and_hash) ... ok
+test_schema_and_observation_semantics (test_day4_p0.TestManifestAndSchema.test_schema_and_observation_semantics) ... ok
+test_replay_mask_alignment (test_day4_p0.TestMaskedDQNBoundaries.test_replay_mask_alignment) ... ok
+test_terminal_vs_nonterminal_all_false (test_day4_p0.TestMaskedDQNBoundaries.test_terminal_vs_nonterminal_all_false) ... ok
+test_runner_none_no_legal_unserved (test_day4_p0.TestPPOFalseEndToEnd.test_runner_none_no_legal_unserved) ... ok
+test_guard_hides_fields (test_day4_p0.TestPolicyContextEnforce.test_guard_hides_fields) ... ok
+test_runner_enforces_context (test_day4_p0.TestPolicyContextEnforce.test_runner_enforces_context) ... ok
+test_raw_policy_call_rejected_and_internal_refs_blocked (test_day4_p0.TestPolicyContextNoBypass.test_raw_policy_call_rejected_and_internal_refs_blocked) ... ok
+test_event_environment_state_hash_is_real_physical_hash (test_day4b_intervention_negative.TestCompletePhysicalSnapshot.test_event_environment_state_hash_is_real_physical_hash) ... ok
+test_pre_post_hash_covers_all_key_physical_state (test_day4b_intervention_negative.TestCompletePhysicalSnapshot.test_pre_post_hash_covers_all_key_physical_state) ... ok
+test_tamper_business_mask_is_visible_but_not_physical (test_day4b_intervention_negative.TestInterventionBoundaryNegative.test_tamper_business_mask_is_visible_but_not_physical)
+ҵ��λ������ͬ�������������� pre/post ��ϣ����һ�¡� ... ok
+test_tamper_initial_physical_state (test_day4b_intervention_negative.TestInterventionBoundaryNegative.test_tamper_initial_physical_state) ... ok
+test_tamper_physical_mask_outside_business_bits (test_day4b_intervention_negative.TestInterventionBoundaryNegative.test_tamper_physical_mask_outside_business_bits) ... ok
+test_tamper_state_timeline (test_day4b_intervention_negative.TestInterventionBoundaryNegative.test_tamper_state_timeline) ... ok
+test_tamper_task_physical_attributes (test_day4b_intervention_negative.TestInterventionBoundaryNegative.test_tamper_task_physical_attributes) ... ok
+test_policy_identity_binding (test_day4b_policy_security.TestIdentityBinding.test_policy_identity_binding) ... ok
+test_ppo_dqn_raw_call_rejected (test_day4b_policy_security.TestIdentityBinding.test_ppo_dqn_raw_call_rejected) ... ok
+test_reflection_escape_raises_in_runner (test_day4b_policy_security.TestIdentityBinding.test_reflection_escape_raises_in_runner) ... ok
+test_unknown_policy_rejected (test_day4b_policy_security.TestIdentityBinding.test_unknown_policy_rejected) ... ok
+test_hidden_field_denied (test_day4b_policy_security.TestNoRawReference.test_hidden_field_denied) ... ok
+test_no_dict_escape_and_nested_mutation (test_day4b_policy_security.TestNoRawReference.test_no_dict_escape_and_nested_mutation) ... ok
+test_no_raw_pool_reference (test_day4b_policy_security.TestNoRawReference.test_no_raw_pool_reference) ... ok
+test_no_raw_task_reference (test_day4b_policy_security.TestNoRawReference.test_no_raw_task_reference) ... ok
+test_mutation_of_source_does_not_affect_snapshot (test_day4b_trusted_registry.TestSnapshotNoIndirectMutableRef.test_mutation_of_source_does_not_affect_snapshot) ... ok
+test_no_raw_objects_in_referent_graph (test_day4b_trusted_registry.TestSnapshotNoIndirectMutableRef.test_no_raw_objects_in_referent_graph)
+���յĶ�������ͼ�в��ó���ԭʼ Task/_Pool/_PoolView�� ... ok
+test_direct_registry_write_and_alias_mutation_denied (test_day4b_trusted_registry.TestTrustedPolicyRegistry.test_direct_registry_write_and_alias_mutation_denied)
+��˽�� token ��д�������ݱ�������д����ʧ�ܡ� ... ok
+test_factory_registered_ppo_and_b3_identities (test_day4b_trusted_registry.TestTrustedPolicyRegistry.test_factory_registered_ppo_and_b3_identities)
+�����Ǽǵ� PPO/B3 ʵ��ҲӦͨ��ע�������У�顣 ... ok
+test_frozen_registry_rejects_new_or_replaced_implementations (test_day4b_trusted_registry.TestTrustedPolicyRegistry.test_frozen_registry_rejects_new_or_replaced_implementations)
+������ֹ�������滻�ѵǼ�ʵ�֣��ָ��ֳ�������Ⱦ�������ԡ� ... ok
+test_registered_policy_object_replacement_rejected (test_day4b_trusted_registry.TestTrustedPolicyRegistry.test_registered_policy_object_replacement_rejected)
+ע����滻�ֵ��еĲ��Զ��󣬲��ý�ԭ����ִ�С� ... ok
+test_registered_policy_tag_tampering_rejected (test_day4b_trusted_registry.TestTrustedPolicyRegistry.test_registered_policy_tag_tampering_rejected)
+ע����޸� callable ��ǩ�� B3 ʵ����ǩ�����뱻�ܾ��� ... ok
+test_spoofed_callable_with_forged_tag_rejected (test_day4b_trusted_registry.TestTrustedPolicyRegistry.test_spoofed_callable_with_forged_tag_rejected)
+�Զ��� callable ��ʹα�� policy_context_name��δ�Ǽ��Ա��뱻�ܾ��� ... ok
+test_scale (test_generator.TestDeadline.test_scale) ... ok
+test_table (test_generator.TestDeadline.test_table) ... ok
+test_uniform_and_feasible (test_generator.TestDeadline.test_uniform_and_feasible) ... ok
+test_all_scenarios_full_episode_shapes (test_integration_26d.TestEnvIntegration.test_all_scenarios_full_episode_shapes) ... ok
+test_illegal_action_forces_recorded_fallback (test_integration_26d.TestEnvIntegration.test_illegal_action_forces_recorded_fallback) ... ok
+test_missing_cloud_allowed_raises_in_e4 (test_integration_26d.TestEnvIntegration.test_missing_cloud_allowed_raises_in_e4) ... ok
+test_no_legal_action_is_unserved (test_integration_26d.TestEnvIntegration.test_no_legal_action_is_unserved) ... ok
+test_ppo_v103f_rejects_old_meta (test_integration_26d.TestEnvIntegration.test_ppo_v103f_rejects_old_meta) ... ok
+test_meta_validation (test_integration_26d.TestSchema.test_meta_validation) ... ok
+test_schema_contract (test_integration_26d.TestSchema.test_schema_contract) ... ok
+test_missing (test_model_meta.TestModelMeta.test_missing) ... ok
+test_ok (test_model_meta.TestModelMeta.test_ok) ... ok
+test_version (test_model_meta.TestModelMeta.test_version) ... ok
+test_aging (test_obs_view.TestFeat.test_aging) ... ok
+test_chain_vs_pool (test_obs_view.TestFeat.test_chain_vs_pool) ... ok
+test_noise_semantics (test_obs_view.TestFeat.test_noise_semantics) ... ok
+test_obs_vector (test_obs_view.TestFeat.test_obs_vector) ... ok
+test_base18_unchanged_and_new_dims (test_observation_26d.TestObs26D.test_base18_unchanged_and_new_dims) ... ok
+test_e4_neutral_overrides_cloud_only (test_observation_26d.TestObs26D.test_e4_neutral_overrides_cloud_only) ... ok
+test_one_hot_levels (test_observation_26d.TestObs26D.test_one_hot_levels) ... ok
+test_pending_norm_bounds (test_observation_26d.TestObs26D.test_pending_norm_bounds) ... ok
+test_scenario_state_constant_vs_model (test_observation_26d.TestObs26D.test_scenario_state_constant_vs_model) ... ok
+test_schema_and_shape (test_observation_26d.TestObs26D.test_schema_and_shape) ... ok
+test_perfect_obs_parity (test_parity.TestParity.test_perfect_obs_parity) ... ok
+test_restricted_obs_parity (test_parity.TestParity.test_restricted_obs_parity) ... ok
+test_executed_action (test_reward.TestReward.test_executed_action) ... ok
+test_l1_penalty_one (test_reward.TestReward.test_l1_penalty_one) ... ok
+test_different_state_models_change_alarm_only (test_state_integration.TestStateIntegration.test_different_state_models_change_alarm_only) ... ok
+test_legacy_e0_e1_task_rng_sequence (test_state_integration.TestStateIntegration.test_legacy_e0_e1_task_rng_sequence) ... ok
+test_state_affects_alarm_only (test_state_integration.TestStateIntegration.test_state_affects_alarm_only) ... ok
+test_state_replay_deterministic (test_state_integration.TestStateIntegration.test_state_replay_deterministic) ... ok
+test_state_required_for_e3_e4 (test_state_integration.TestStateIntegration.test_state_required_for_e3_e4) ... ok
+test_deterministic_timeline (test_state_model.TestStateModel.test_deterministic_timeline) ... ok
+test_fault_process_occurs_in_horizon (test_state_model.TestStateModel.test_fault_process_occurs_in_horizon) ... ok
+test_load_index_and_levels (test_state_model.TestStateModel.test_load_index_and_levels) ... ok
+test_state_values_and_multiplier (test_state_model.TestStateModel.test_state_values_and_multiplier) ... ok
+
+----------------------------------------------------------------------
+Ran 94 tests in 4.380s
+
+OK

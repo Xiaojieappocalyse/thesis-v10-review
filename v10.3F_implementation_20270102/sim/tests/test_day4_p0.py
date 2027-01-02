@@ -16,7 +16,8 @@ from obs_v103f import (OBS_DIM_V103F, OBS_VERSION_V103F, OBS_SCHEMA_PATH,
                        OBS_SCHEMA_HASH, load_obs_schema, build_obs_vector_v103f)
 from obs_view import PoolFeat
 from business_mask import physical_mask
-from policy_context import PolicyContext, guard_decision, check_same_information_set
+from policy_context import (PolicyContext, guard_decision,
+                            check_same_information_set, register_test_policy)
 from rng_keyed import keyed_uniform, keyed_random
 from policies_v103f import B3Policy, make_policies_v103f, make_b3_policies_v103f
 from scenario_runner_v103f import (make_paired_e4_neutral, intervention_audit,
@@ -57,12 +58,15 @@ class TestPolicyContextEnforce(unittest.TestCase):
     def test_runner_enforces_context(self):
         sm = RunStateModel(seed=1)
         tasks = [_task(0, local=True, cloud=False)]
+        leaky = lambda t, e, c: "edge1" if t.output_tokens > 0 else "edge2"
+        ok = lambda t, e, c: "edge1"
+        register_test_policy("Greedy", leaky)
+        register_test_policy("Greedy", ok)
         with self.assertRaises(PermissionError):
-            run_policy_v103f(tasks, lambda t, e, c: "edge1" if t.output_tokens > 0 else "edge2",
-                             scenario="E4", state_model=sm)
+            run_policy_v103f(tasks, leaky, scenario="E4", state_model=sm)
         # 正常策略（通过 guard）仍可运行
         recs, util, events = run_policy_v103f(
-            tasks, lambda t, e, c: "edge1", scenario="E4", state_model=sm)
+            tasks, ok, scenario="E4", state_model=sm)
         self.assertEqual(len(recs), 1)
         self.assertEqual(len(events), 1)
 
@@ -198,7 +202,9 @@ class TestPPOFalseEndToEnd(unittest.TestCase):
         sm = RunStateModel(seed=1)
         tasks = [_task(0, local=False, cloud=False, edge=(False, False)),
                  _task(1, local=True, cloud=False)]
-        recs, util, events = run_policy_v103f(tasks, lambda t, e, c: None,
+        none_policy = lambda t, e, c: None
+        register_test_policy("PPO", none_policy)
+        recs, util, events = run_policy_v103f(tasks, none_policy,
                                               scenario="E4", state_model=sm, policy_name="ppo_test")
         self.assertTrue(events[0]["unserved"])
         self.assertEqual(events[0]["executed_action"], -1)
