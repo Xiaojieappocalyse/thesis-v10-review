@@ -12,16 +12,18 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from generator import Task
 from load_state_model import RunStateModel
-from obs_v103f import (OBS_DIM_V103F, OBS_SCHEMA_PATH, OBS_SCHEMA_HASH,
-                       load_obs_schema, build_obs_vector_v103f)
+from obs_v103f import (OBS_DIM_V103F, OBS_VERSION_V103F, OBS_SCHEMA_PATH,
+                       OBS_SCHEMA_HASH, load_obs_schema, build_obs_vector_v103f)
 from obs_view import PoolFeat
 from business_mask import physical_mask
 from policy_context import PolicyContext, guard_decision, check_same_information_set
 from rng_keyed import keyed_uniform, keyed_random
-from policies_v103f import B3Policy, make_policies_v103f
+from policies_v103f import B3Policy, make_policies_v103f, make_b3_policies_v103f
 from scenario_runner_v103f import (make_paired_e4_neutral, intervention_audit,
-                                   assert_intervention_boundary, run_policy_v103f)
-from masked_dqn import masked_target_max, MaskedReplayBuffer
+                                   assert_intervention_boundary, run_policy_v103f,
+                                   policy_path_audit)
+from masked_dqn import masked_target_max, MaskedReplayBuffer, MaskedDQN
+from eval_v103f import make_ppo_policy_v103f, make_dqn_policy_v103f
 from experiment_manifest import (build_experiment_manifest, manifest_hash,
                                  verify_manifest, sha256_file)
 from gym_env_v103f import EdgeOffloadEnvV103F
@@ -78,6 +80,15 @@ class TestKeyedRNG(unittest.TestCase):
         self.assertNotEqual(keyed_uniform(7, "b3_epsilon", 11, 0),
                             keyed_uniform(7, "b3_epsilon", 11, 1))
 
+    def test_cross_arm_and_event_namespace(self):
+        u = keyed_uniform(7, "b3_epsilon", 42, 0)
+        self.assertEqual(keyed_uniform(7, "b3_epsilon", 42, 0), u)
+        # 其他 event_type 使用不同命名空间，不影响已有事件
+        _ = keyed_uniform(7, "ppl_exploration", 42, 0)
+        self.assertEqual(keyed_uniform(7, "b3_epsilon", 42, 0), u)
+        self.assertNotEqual(keyed_uniform(7, "b3_epsilon", 42, 0),
+                            keyed_uniform(7, "b3_epsilon_other", 42, 0))
+
     def test_b3_uses_keyed_rng_not_stateful(self):
         sm = RunStateModel(seed=1)
         edges = [_Pool(1, "edge1"), _Pool(2, "edge2")]
@@ -85,9 +96,10 @@ class TestKeyedRNG(unittest.TestCase):
         base = make_policies_v103f(seed=7, scenario="E4", state_model=sm)["greedy_ept"]
         b = B3Policy(2, "E4", sm, base, seed=7)
         self.assertFalse(hasattr(b, "rng"))
-        # 同一 task 重复调用不因 RNG 状态推进而改变
+        # 同一 task 重复调用不因 RNG 状态推进而改变（经 guard）
         t = _task(0, local=True, cloud=True)
-        outs = [b(t, edges, cloud) for _ in range(3)]
+        gt, ge, gc = guard_decision("Greedy", t, edges, cloud)
+        outs = [b(gt, ge, gc) for _ in range(3)]
         self.assertEqual(len(set(outs)), 1)
 
 
@@ -198,6 +210,67 @@ class TestPPOFalseEndToEnd(unittest.TestCase):
         self.assertIn("simulation_step", events[0])
         self.assertIn("mask_source", events[0])
         self.assertIn("environment_state_hash", events[0])
+
+
+class TestPolicyContextNoBypass(unittest.TestCase):
+    def test_raw_policy_call_rejected_and_internal_refs_blocked(self):
+        t = _task()
+        edges = [_Pool(1, "edge1"), _Pool(2, "edge2")]
+        cloud = _Pool(4, "cloud")
+        pols = make_policies_v103f(seed=1, scenario="E4", state_model=RunStateModel(seed=1))
+        with self.assertRaises(TypeError):
+            pols["greedy_ept"](t, edges, cloud)
+        gt, ge, gc = guard_decision("Greedy", t, edges, cloud)
+        with self.assertRaises(PermissionError):
+            _ = gt._task
+        with self.assertRaises(PermissionError):
+            _ = ge[0]._pool
+        # 旧策略接口经 guard 仍不能读取隐藏字段/内部引用
+        from policies import make_policies as make_legacy
+        legacy = make_legacy(1)["greedy_ept"]
+        layer = legacy(gt, ge, gc)
+        self.assertIn(layer, ("local", "edge1", "edge2", "cloud"))
+        with self.assertRaises(PermissionError):
+            _ = gt._ctx
+
+
+class TestAllPoliciesIntervention(unittest.TestCase):
+    def test_policy_path_audit_six_policy_classes(self):
+        from stable_baselines3.common.vec_env import DummyVecEnv
+        sm = RunStateModel(seed=7)
+        tasks = [
+            _task(0, arrival=0.0, local=True, cloud=True, type_key="qa"),
+            _task(1, arrival=2.0, local=True, cloud=False),
+            _task(2, arrival=4.0, local=True, cloud=False),
+            _task(3, arrival=6.0, local=True, cloud=True, type_key="qa"),
+        ]
+        meta = {"obs_version": OBS_VERSION_V103F, "obs_schema_hash": OBS_SCHEMA_HASH}
+        class Dummy:
+            obs_meta = meta
+            def predict(self, obs, action_masks=None, deterministic=True):
+                return int(np.flatnonzero(action_masks)[0]), None
+        env = EdgeOffloadEnvV103F(seed=1, scenario="E4", tasks_override=tasks)
+        vec = DummyVecEnv([lambda: env])
+        dqn = MaskedDQN("MlpPolicy", vec, buffer_size=64, learning_starts=100,
+                        batch_size=4, policy_kwargs=dict(net_arch=[16, 16]),
+                        seed=1, verbose=0)
+
+        def build(sc):
+            base = make_policies_v103f(seed=7, scenario=sc, state_model=sm)
+            out = {k: base[k] for k in ("static_rule", "edf", "greedy_ept")}
+            out["B3-2"] = make_b3_policies_v103f(seed=7, scenario=sc, state_model=sm)["B3-2"]
+            out["PPO"] = make_ppo_policy_v103f(Dummy(), scenario=sc, state_model=sm)
+            out["DQN"] = make_dqn_policy_v103f(dqn, scenario=sc, state_model=sm)
+            return out
+
+        summary = policy_path_audit(tasks, build("E4"), build("E4-neutral"), sm)
+        self.assertEqual(set(summary), {"static_rule", "edf", "greedy_ept",
+                                        "B3-2", "PPO", "DQN"})
+        for name, s in summary.items():
+            self.assertEqual(s["first_mask_diff_index"], 1, name)
+            self.assertEqual(s["first_mask_diff_task_id"], 1, name)
+            self.assertTrue(s["prefix_equal"], name)
+            self.assertTrue(s["mask_diff_only_business"], name)
 
 
 if __name__ == "__main__":
