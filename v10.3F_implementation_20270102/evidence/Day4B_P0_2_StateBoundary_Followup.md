@@ -127,9 +127,8 @@ Commit SHA：见下方「提交信息」section（推送后回填真实 SHA，�
 
 ## 7. 提交信息与边界声明
 
-- 源码整改 commit SHA：`<PENDING_PUSH>`
-- GitHub 最终 HEAD：`<PENDING_PUSH>`
-- 校验：GitHub `HEAD` 上 manifest 全部条目 blob 原始字节 SHA256 逐条一致（0 mismatch）。
+- 源码整改 commit SHA：`a790c2f47164081f2b84cadb80db99c3feae1c66`（分支 `main`）；回填本报告的后续文档提交见 GitHub `main` HEAD，不在此自引用伪造 SHA。
+- 校验：GitHub `HEAD` 上 manifest 全部条目 blob 原始字节 SHA256 逐条一致（0 mismatch）；隔离干净环境复跑 73 个受控 sim 文件 SHA256 0 mismatch、98 tests OK（见 `evidence/Day4B_clean_env_rerun.log`）。
 
 限制与门禁：
 - 本轮只证明"真实 runner 路径上三阶段状态边界可独立采集、比较和追责"，不构成 Gate A 验收；

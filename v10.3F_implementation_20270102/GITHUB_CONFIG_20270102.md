@@ -180,7 +180,7 @@ v10.3f-implementation
 
 当前主用工作流（已验证）：
 
-1. 在本地 `07_仿真原型_可行性验证/sim/` 改代码、跑测试（`C:\Python314\python.exe -m unittest discover -s tests -p "test_*.py"`，当前 96 tests OK）；
+1. 在本地 `07_仿真原型_可行性验证/sim/` 改代码、跑测试（`C:\Python314\python.exe -m unittest discover -s tests -p "test_*.py"`，当前 98 tests OK）；
 2. 临时目录浅克隆 `https://github.com/Xiaojieappocalyse/thesis-v10-review.git`，把受控文件按 `SOURCE_MANIFEST_sha256.txt` 同步到 `v10.3F_implementation_20270102/`；
 3. 刷新 `SOURCE_MANIFEST_sha256.txt` 并校验工作副本 0 mismatch；
 4. 提交并推送（2027-01-02 起直接 `git push` 即可）：
