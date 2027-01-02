@@ -107,15 +107,16 @@ def physical_state_hash(env, obs=None):
     return _canonical_json_sha256(physical_state_snapshot(env, obs))
 
 
-def runner_physical_state_snapshot(pools, tasks_physical, t, ai,
+def runner_physical_state_snapshot(pools, arrivals, t, ai,
                                    state_model=None, scenario=None, task=None):
     """事件 runner 的完整物理状态快照。
 
-    覆盖：静态任务流物理哈希、外生状态模型时间线哈希与当前状态、时间/到达索引、
-    三个池的 slots/busy/pending/out、当前任务物理属性哈希。
+    覆盖：实时任务流物理哈希（每次快照按当前任务列表重算，涵盖尚未处理的任务）、
+    外生状态模型时间线哈希与当前状态、时间/到达索引、三个池的 slots/busy/pending/out、
+    当前任务物理属性哈希。
     """
     snap = {
-        "tasks_physical_sha256": tasks_physical,
+        "tasks_physical_sha256": tasks_physical_hash(arrivals),
         "state_model_sha256": state_hash(state_model),
         "time": round(float(t), 9),
         "arrival_index": int(ai),
@@ -144,12 +145,31 @@ def runner_physical_state_snapshot(pools, tasks_physical, t, ai,
     return _detached_snapshot(snap)
 
 
-def runner_physical_state_hash(pools, tasks_physical, t, ai,
+def runner_physical_state_hash(pools, arrivals, t, ai,
                                state_model=None, scenario=None, task=None):
     """事件 runner 完整物理状态哈希（与 runner_physical_state_snapshot 同源）。"""
     return _canonical_json_sha256(runner_physical_state_snapshot(
-        pools, tasks_physical, t, ai, state_model=state_model,
+        pools, arrivals, t, ai, state_model=state_model,
         scenario=scenario, task=task))
+
+
+def _assert_policy_call_purity(pre_snap, pre_hash, post_policy_snap,
+                               post_policy_hash, policy_name, task, scenario,
+                               cause=None):
+    """策略 callable 调用前后物理状态必须一致；异常退出路径同样适用。
+
+    检测到变化时抛 AssertionError（含策略身份、task_id、stage=policy_call），
+    并把策略原始异常作为异常链保留；未变化时由调用方继续或原样重抛原异常。
+    """
+    if pre_hash != post_policy_hash or pre_snap != post_policy_snap:
+        msg = (
+            f"policy mutated physical environment: policy={policy_name!r}, "
+            f"task_id={task.tid}, stage=policy_call, scenario={scenario}, "
+            f"pre_state_hash={pre_hash[:16]}, "
+            f"post_policy_state_hash={post_policy_hash[:16]}")
+        if cause is not None:
+            msg += f", policy_exception={type(cause).__name__}: {cause}"
+        raise AssertionError(msg) from cause
 
 
 def _env_physical_initial(env, obs):
@@ -476,7 +496,6 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
     local_out = []
     events = []
     arrivals = sorted(tasks, key=lambda x: (x.arrival, x.tid))
-    tasks_physical = tasks_physical_hash(arrivals)
     ai, n = 0, len(arrivals)
     horizon = C.SIM_HOURS * 3600.0
     if load_view is not None:
@@ -511,23 +530,30 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
             g_task, g_edges, g_cloud = guard_decision(ctx_name, task, e_objs, c_obj, now=task.arrival)
             # P0-2 follow-up：阶段 1 —— 策略 callable 调用前采集完整物理状态（detached 副本）
             pre_snap = runner_physical_state_snapshot(
-                pools, tasks_physical, t, ai - 1, state_model=state_model,
+                pools, arrivals, t, ai - 1, state_model=state_model,
                 scenario=scenario, task=task)
             pre_hash = _canonical_json_sha256(pre_snap)
-            # 阶段 2 —— 执行策略
-            requested = choose_layer(g_task, g_edges, g_cloud)
+            # 阶段 2 —— 执行策略；正常返回与异常退出都必须经过阶段 3/4 检查
+            try:
+                requested = choose_layer(g_task, g_edges, g_cloud)
+            except BaseException as exc:
+                post_policy_snap = runner_physical_state_snapshot(
+                    pools, arrivals, t, ai - 1, state_model=state_model,
+                    scenario=scenario, task=task)
+                post_policy_hash = _canonical_json_sha256(post_policy_snap)
+                _assert_policy_call_purity(
+                    pre_snap, pre_hash, post_policy_snap, post_policy_hash,
+                    policy_name, task, scenario, cause=exc)
+                raise  # 未篡改时原样传播原始策略异常，不误报为状态篡改
             # 阶段 3 —— 策略返回后、动作执行前再次采集
             post_policy_snap = runner_physical_state_snapshot(
-                pools, tasks_physical, t, ai - 1, state_model=state_model,
+                pools, arrivals, t, ai - 1, state_model=state_model,
                 scenario=scenario, task=task)
             post_policy_hash = _canonical_json_sha256(post_policy_snap)
             # 阶段 4 —— 强制策略调用纯物理状态边界；不一致则立即阻断，不执行动作、不记录事件
-            if pre_hash != post_policy_hash or pre_snap != post_policy_snap:
-                raise AssertionError(
-                    f"policy mutated physical environment: policy={policy_name!r}, "
-                    f"task_id={task.tid}, stage=policy_call, scenario={scenario}, "
-                    f"pre_state_hash={pre_hash[:16]}, "
-                    f"post_policy_state_hash={post_policy_hash[:16]}")
+            _assert_policy_call_purity(
+                pre_snap, pre_hash, post_policy_snap, post_policy_hash,
+                policy_name, task, scenario)
             forced_fallback = False
             rejection_reason = ""
             unserved = False
@@ -570,7 +596,7 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
             # 阶段 5 —— 动作执行后采集 post_state
             if pre_ev is not None:
                 post_snap = runner_physical_state_snapshot(
-                    pools, tasks_physical, t, ai - 1, state_model=state_model,
+                    pools, arrivals, t, ai - 1, state_model=state_model,
                     scenario=scenario, task=task)
                 pre_ev["post_state_snapshot"] = post_snap
                 pre_ev["post_state_hash"] = _canonical_json_sha256(post_snap)

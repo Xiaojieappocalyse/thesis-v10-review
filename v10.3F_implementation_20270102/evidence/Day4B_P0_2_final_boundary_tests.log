@@ -1,0 +1,15 @@
+test_exception_exit_after_state_mutation_is_detected_and_chained (test_day4b_policy_state_boundary.TestPolicyCallStateBoundary.test_exception_exit_after_state_mutation_is_detected_and_chained)
+C：策略篡改 state_model 后抛 RuntimeError → 异常路径仍检出篡改并保留异常链。 ... ok
+test_exception_exit_without_mutation_propagates_original_exception (test_day4b_policy_state_boundary.TestPolicyCallStateBoundary.test_exception_exit_without_mutation_propagates_original_exception)
+D：策略仅抛异常未篡改状态 → 原始异常原样传播，不误报为状态篡改。 ... ok
+test_future_task_physical_mutation_via_shared_closure_is_detected (test_day4b_policy_state_boundary.TestPolicyCallStateBoundary.test_future_task_physical_mutation_via_shared_closure_is_detected)
+E：策略通过共享任务列表修改未来任务物理字段 → 当前策略调用即检出并阻断。 ... ok
+test_mutating_state_model_during_policy_call_is_blocked_before_action (test_day4b_policy_state_boundary.TestPolicyCallStateBoundary.test_mutating_state_model_during_policy_call_is_blocked_before_action)
+A：策略 callable 篡改 state_model 时间线/当前状态 → 阻断动作、不记录事件。 ... ok
+test_normal_greedy_three_stage_boundaries_and_hash_consistency (test_day4b_policy_state_boundary.TestPolicyCallStateBoundary.test_normal_greedy_three_stage_boundaries_and_hash_consistency)
+B：正常策略三阶段状态采样顺序、快照 detached 性与路径审计结果。 ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.025s
+
+OK

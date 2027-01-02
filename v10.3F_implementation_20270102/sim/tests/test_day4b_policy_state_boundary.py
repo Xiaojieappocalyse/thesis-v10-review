@@ -13,7 +13,9 @@ from policies_v103f import make_policies_v103f
 from scenario_runner_v103f import (
     _canonical_json_sha256, policy_path_audit, runner_physical_state_snapshot,
     run_policy_v103f, state_hash)
-from test_policy_fixture import make_state_mutating_fixture
+from test_policy_fixture import (
+    make_future_task_mutating_fixture, make_raising_fixture,
+    make_state_mutating_fixture)
 
 
 def _tasks():
@@ -117,6 +119,96 @@ class TestPolicyCallStateBoundary(unittest.TestCase):
         self.assertTrue(summary["Greedy"]["post_action_hash_ok"])
         self.assertTrue(summary["Greedy"]["pre_post_hash_prefix_equal"])
         self.assertGreater(summary["Greedy"]["prefix_events_checked"], 0)
+
+    def test_exception_exit_after_state_mutation_is_detected_and_chained(self):
+        """C：策略篡改 state_model 后抛 RuntimeError → 异常路径仍检出篡改并保留异常链。"""
+        from env import _Pool
+
+        sm = RunStateModel(seed=1)
+        attack = make_state_mutating_fixture(
+            "Greedy", sm, mode="timeline", raise_after=True)
+        before_hash = state_hash(sm)
+        with patch("scenario_runner_v103f._event_record") as rec_mock, \
+             patch.object(_Pool, "offer") as offer_mock:
+            with self.assertRaises(AssertionError) as ctx:
+                run_policy_v103f(_tasks()[:1], attack, scenario="E4",
+                                 state_model=sm, policy_name="Greedy",
+                                 collect_events=True)
+        err = ctx.exception
+        msg = str(err)
+        self.assertIn("policy mutated physical environment", msg)
+        self.assertIn("policy='Greedy'", msg)
+        self.assertIn("task_id=0", msg)
+        self.assertIn("stage=policy_call", msg)
+        self.assertIn("RuntimeError: deliberate policy failure after state mutation", msg)
+        self.assertIsInstance(err.__cause__, RuntimeError)
+        self.assertEqual(str(err.__cause__),
+                         "deliberate policy failure after state mutation")
+        self.assertEqual(rec_mock.call_count, 0, "不得记录正常完成事件")
+        self.assertEqual(offer_mock.call_count, 0, "不得执行任务动作")
+        self.assertNotEqual(state_hash(sm), before_hash, "攻击须真实修改状态模型")
+
+    def test_exception_exit_without_mutation_propagates_original_exception(self):
+        """D：策略仅抛异常未篡改状态 → 原始异常原样传播，不误报为状态篡改。"""
+        from env import _Pool
+
+        sm = RunStateModel(seed=1)
+        attack = make_raising_fixture("Greedy", message="clean policy failure")
+        before_hash = state_hash(sm)
+        with patch("scenario_runner_v103f._event_record") as rec_mock, \
+             patch.object(_Pool, "offer") as offer_mock:
+            with self.assertRaises(RuntimeError) as ctx:
+                run_policy_v103f(_tasks()[:1], attack, scenario="E4",
+                                 state_model=sm, policy_name="Greedy",
+                                 collect_events=True)
+        self.assertEqual(str(ctx.exception), "clean policy failure")
+        self.assertIsNone(ctx.exception.__cause__)
+        self.assertEqual(state_hash(sm), before_hash)
+        self.assertEqual(rec_mock.call_count, 0, "不得记录正常完成事件")
+        self.assertEqual(offer_mock.call_count, 0, "不得执行任务动作")
+
+    def test_future_task_physical_mutation_via_shared_closure_is_detected(self):
+        """E：策略通过共享任务列表修改未来任务物理字段 → 当前策略调用即检出并阻断。"""
+        from env import _Pool
+
+        sm = RunStateModel(seed=1)
+        tasks = _tasks()
+        target = tasks[1]  # 尚未处理的未来任务
+        old_deadline = target.deadline
+        new_deadline = old_deadline + 100.0
+        attack = make_future_task_mutating_fixture(
+            "Greedy", tasks, target_tid=1, field="deadline", value=new_deadline)
+
+        real_snap = runner_physical_state_snapshot
+        snaps = []
+
+        def spy(*args, **kwargs):
+            snap = real_snap(*args, **kwargs)
+            snaps.append(snap)
+            return snap
+
+        with patch("scenario_runner_v103f.runner_physical_state_snapshot", side_effect=spy), \
+             patch("scenario_runner_v103f._event_record") as rec_mock, \
+             patch.object(_Pool, "offer") as offer_mock:
+            with self.assertRaises(AssertionError) as ctx:
+                run_policy_v103f(tasks, attack, scenario="E4",
+                                 state_model=sm, policy_name="Greedy",
+                                 collect_events=True)
+        msg = str(ctx.exception)
+        self.assertIn("policy mutated physical environment", msg)
+        self.assertIn("policy='Greedy'", msg)
+        self.assertIn("task_id=0", msg)
+        self.assertIn("stage=policy_call", msg)
+        self.assertEqual(target.deadline, new_deadline, "攻击须真实修改未来任务物理字段")
+        self.assertEqual(len(snaps), 2, "策略异常前后各采集一次 post-policy 检查")
+        self.assertNotEqual(
+            snaps[0]["tasks_physical_sha256"], snaps[1]["tasks_physical_sha256"],
+            "全局任务物理哈希须按当前任务列表动态重算")
+        self.assertEqual(
+            snaps[0]["task_physical_sha256"], snaps[1]["task_physical_sha256"],
+            "当前任务未变，变化来自未来任务")
+        self.assertEqual(rec_mock.call_count, 0, "不得记录正常完成事件")
+        self.assertEqual(offer_mock.call_count, 0, "不得执行任务动作")
 
 
 if __name__ == "__main__":
