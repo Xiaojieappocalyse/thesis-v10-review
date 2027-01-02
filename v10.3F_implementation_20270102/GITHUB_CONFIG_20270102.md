@@ -183,13 +183,13 @@ v10.3f-implementation
 1. 在本地 `07_仿真原型_可行性验证/sim/` 改代码、跑测试（`C:\Python314\python.exe -m unittest discover -s tests -p "test_*.py"`，当前 96 tests OK）；
 2. 临时目录浅克隆 `https://github.com/Xiaojieappocalyse/thesis-v10-review.git`，把受控文件按 `SOURCE_MANIFEST_sha256.txt` 同步到 `v10.3F_implementation_20270102/`；
 3. 刷新 `SOURCE_MANIFEST_sha256.txt` 并校验工作副本 0 mismatch；
-4. 提交并显式启用凭据助手推送：
+4. 提交并推送（2027-01-02 起直接 `git push` 即可）：
    ```bash
-   GIT_TERMINAL_PROMPT=0 git -c credential.helper=manager push origin HEAD:main
+   GIT_TERMINAL_PROMPT=0 git push origin HEAD:main
    ```
 5. 校验 GitHub `HEAD` 上所有 manifest 条目的 blob 原始字节 SHA256 一致（0 mismatch）。
 
-说明：本机全局 `credential.helper=` 为空，直接 `git push` 会报 `could not read Username`，必须加 `-c credential.helper=manager`（token 仍只从 Windows 凭据管理器读取，不落盘）。本地 `v10.3f-implementation` 分支**无 remote**，只是历史基线，勿直接 push；上传走临时克隆目录到远端 `main`。
+说明：2027-01-02 已将本机 `C:\Users\HP\.gitconfig` 中空的 `[credential] helper =` 修为 `helper = manager`，普通 `git push` 自动从 Windows 凭据管理器读取 token，不落盘、不再需要每次加 `-c credential.helper=manager`（该参数仅作其他机器/重置后的兜底）。本地 `v10.3f-implementation` 分支**无 remote**，只是历史基线，勿直接 push；上传走临时克隆目录到远端 `main`。
 
 ---
 
@@ -202,13 +202,13 @@ v10.3f-implementation
 3. `SOURCE_MANIFEST_sha256.txt`
 4. `PLAN_Day2-4_工程销账_20270102.md`
 5. `DAY3_进展_20270102.md`
-6. `evidence/Day4B_policy_security.md`
+6. `evidence/Day4B_policy_security.md`（历史基线，已 superseded）
 
-其中第 6 项 `evidence/Day4B_policy_security.md` 是 Day 4-B 基线，最新整改证据还应读 `evidence/Day4B_Independent_Adversarial_Audit_Fixes.md` 与 `evidence/Day4B_clean_env_rerun.log`。
+最新整改证据还应读 `evidence/Day4B_Independent_Adversarial_Audit_Fixes.md`、`evidence/Day4B_Round2_P0_Fixes.md` 与 `evidence/Day4B_clean_env_rerun.log`。
 
 然后它可以：
 
-1. 用 `git -c credential.helper=manager`（或 `get_github_token()`）从凭据管理器取凭据；
+1. 直接 `git push`（凭据由 Windows 凭据管理器自动提供；或在脚本中用 `get_github_token()` 读取）；
 2. 按第 5 节主用 `git push` 流程批量上传，Contents API 仅作单文件备选；
 3. 不需要你重新提供 token；
 4. 不需要把 token 写进任何文件。
@@ -228,7 +228,7 @@ v10.3f-implementation
 
 允许做这些：
 
-- ✅ 从 Windows Credential Manager 读取 token（`git -c credential.helper=manager`）
+- ✅ 从 Windows Credential Manager 读取 token（全局 `credential.helper=manager`，普通 `git push` 自动读取）
 - ✅ 用 `git push`（主用）或 GitHub Contents API（备选）上传代码/文档/测试
 - ✅ 上传 `sim/`、`tests/`、`evidence/`、`README.md`
 - ✅ 更新 `SOURCE_MANIFEST_sha256.txt`
