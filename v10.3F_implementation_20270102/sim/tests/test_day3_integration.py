@@ -21,7 +21,8 @@ from evaluate_v103f import evaluate_v103f, load_dqn_v103f
 from eval_v103f import make_ppo_policy_v103f
 from masked_dqn import MaskedDQN, masked_target_max
 from policy_context import (PolicyContext, check_same_information_set,
-                            guard_decision, register_test_policy)
+                            guard_decision)
+from test_policy_fixture import make_fixture_policy
 
 
 def _task(tid=0, arrival=0.0, local=False, cloud=False, edge=(True, True), type_key="alarm"):
@@ -147,9 +148,8 @@ class TestD3_3(unittest.TestCase):
     def test_events_illegal_and_unserved(self):
         sm = RunStateModel(seed=1)
         tasks = [_task(0, local=True, cloud=False), _task(1, local=False, cloud=False, edge=(False, False))]
-        # 非法请求 → 记录回退（测试夹具显式登记到可信注册表）
-        bad_cloud = lambda t, e, c: "cloud"
-        register_test_policy("Greedy", bad_cloud)
+        # 非法请求 → 记录回退（独立测试夹具固定行为桩）
+        bad_cloud = make_fixture_policy("Greedy", "force_cloud")
         _, _, ev = run_policy_v103f(tasks[:1], bad_cloud, scenario="E4",
                                     state_model=sm, policy_name="Greedy")
         self.assertEqual(ev[0]["requested_action"], 3)
@@ -161,8 +161,7 @@ class TestD3_3(unittest.TestCase):
         self.assertTrue(ev2[0]["unserved"])
         self.assertEqual(ev2[0]["executed_action"], -1)
         # 正常合法动作
-        ok_edge = lambda t, e, c: "edge1"
-        register_test_policy("Greedy", ok_edge)
+        ok_edge = make_fixture_policy("Greedy", "force_edge1")
         _, _, ev3 = run_policy_v103f(tasks[:1], ok_edge, scenario="E4",
                                      state_model=sm, policy_name="Greedy")
         self.assertFalse(ev3[0]["forced_fallback"])

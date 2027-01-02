@@ -14,9 +14,14 @@ from typing import Tuple
 
 import numpy as np  # noqa: F401 (kept for callers expecting numeric helpers)
 
-# 私有注册令牌：只有本模块提供的 register_factory_policy / register_test_policy
-# 能向可信策略注册表写入；调用方不能仅靠设置 callable.policy_context_name 伪装身份。
+# 私有注册令牌与受控调用模块白名单：
+# 只有本模块内部持有 token，且只有受控生产工厂 / 独立测试夹具模块能调用打标入口；
+# 调用方不能仅靠设置 callable.policy_context_name 或调用公开注册函数伪装身份。
 _REGISTRY_TOKEN = object()
+_TRUSTED_IMPL_MARKER = object()
+_TRUSTED_CALLER_MODULES = frozenset({
+    "policies_v103f", "eval_v103f", "test_policy_fixture",
+})
 
 POLICY_NAMES = ("DQN", "Greedy", "B3", "EDF", "Static", "PPO")
 HIDDEN_TASK_ATTRS = ("output_tokens", "cloud_net")
@@ -81,6 +86,8 @@ class TrustedPolicyRegistry:
             raise PermissionError("可信策略注册表已冻结，禁止新增或替换实现")
         if not callable(impl):
             raise TypeError("策略实现必须可调用")
+        if getattr(impl, "_trusted_impl_marker", None) is not _TRUSTED_IMPL_MARKER:
+            raise PermissionError("策略实现未由受控工厂打标，禁止登记")
         canon = resolve_policy_context(identity)
         tag = getattr(impl, "policy_context_name", None)
         if tag is not None and tag != canon:
@@ -101,6 +108,8 @@ class TrustedPolicyRegistry:
         entry = self._entries.get(id(impl))
         if entry is None or entry.impl is not impl:
             raise ValueError(f"未登记的策略实现，禁止以 {canon!r} 身份执行")
+        if getattr(impl, "_trusted_impl_marker", None) is not _TRUSTED_IMPL_MARKER:
+            raise PermissionError("策略实现缺少受控工厂标记，禁止执行")
         if entry.identity != canon:
             raise ValueError(
                 f"策略身份不匹配：实现登记为 {entry.identity!r}，调用声明 {canon!r}")
@@ -126,16 +135,31 @@ class TrustedPolicyRegistry:
 TRUSTED_POLICIES = TrustedPolicyRegistry()
 
 
-def register_factory_policy(identity, impl):
-    """生产策略工厂在构造实现后调用，完成身份↔实现登记。"""
+def _tag_trusted_impl(identity, impl, *, source):
+    """受控内部入口：校验调用模块白名单后打标并登记可信策略实现。
+
+    - 不接受外部传入 token，也不存在替调用方自动提供 token 的公开函数；
+    - 调用方模块必须在 _TRUSTED_CALLER_MODULES 中（生产工厂或独立测试夹具）；
+    - 同进程直接伪造模块名/改写私有结构不属本信息接口隔离模型（非沙箱）。
+    """
+    import sys
+    caller = sys._getframe(1).f_globals.get("__name__")
+    if caller not in _TRUSTED_CALLER_MODULES:
+        raise PermissionError(f"禁止非受控模块登记可信策略: {caller!r}")
+    if TRUSTED_POLICIES.is_frozen():
+        raise PermissionError("可信策略注册表已冻结，禁止新增或替换实现")
+    try:
+        object.__setattr__(impl, "_trusted_impl_marker", _TRUSTED_IMPL_MARKER)
+    except (AttributeError, TypeError) as exc:
+        raise TypeError(f"策略实现不支持可信标记: {exc}")
     return TRUSTED_POLICIES.register(
-        identity, impl, source="factory", token=_REGISTRY_TOKEN)
+        identity, impl, source=source, token=_REGISTRY_TOKEN)
 
 
-def register_test_policy(identity, impl):
-    """测试夹具显式登记；仍受身份/标签绑定检查，不等同于生产策略注册。"""
-    return TRUSTED_POLICIES.register(
-        identity, impl, source="test_fixture", token=_REGISTRY_TOKEN)
+def freeze_trusted_policies():
+    """生产/测试显式冻结注册表；冻结后任何新实现登记均被拒绝。"""
+    TRUSTED_POLICIES.freeze()
+    return True
 
 
 @dataclass(frozen=True, slots=True)

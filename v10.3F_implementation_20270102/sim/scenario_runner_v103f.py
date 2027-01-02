@@ -20,6 +20,7 @@ from load_state_model import RunStateModel
 from generator import generate
 from gym_env_v103f import EdgeOffloadEnvV103F
 from policy_context import TRUSTED_POLICIES, guard_decision, resolve_policy_context
+from policies_v103f import make_policies_v103f, make_b3_policies_v103f
 
 LAYERS = ("local", "edge1", "edge2", "cloud")
 
@@ -100,24 +101,49 @@ def physical_state_hash(env, obs=None):
     return _canonical_json_sha256(physical_state_snapshot(env, obs))
 
 
-def runner_physical_state_hash(pools, tasks_physical, t, ai):
-    """事件 runner 的完整物理状态哈希：静态任务流 + 三个池的 busy/pending/out。"""
-    dyn = {
+def runner_physical_state_snapshot(pools, tasks_physical, t, ai,
+                                   state_model=None, scenario=None, task=None):
+    """事件 runner 的完整物理状态快照。
+
+    覆盖：静态任务流物理哈希、外生状态模型时间线哈希与当前状态、时间/到达索引、
+    三个池的 slots/busy/pending/out、当前任务物理属性哈希。
+    """
+    snap = {
+        "tasks_physical_sha256": tasks_physical,
+        "state_model_sha256": state_hash(state_model),
         "time": round(float(t), 9),
         "arrival_index": int(ai),
         "pools": {
             p.layer: {
                 "slots": int(p.slots),
-                "busy": [[round(float(e), 9), int(tid), int(task.tid)]
-                         for e, tid, task in p.busy],
-                "pending": [int(task.tid) for task in p.pending],
-                "out": [[int(task.tid), str(layer), round(float(s), 9), round(float(e), 9)]
-                        for task, layer, s, e in p.out],
+                "busy": [[round(float(e), 9), int(tid), int(task_.tid)]
+                         for e, tid, task_ in p.busy],
+                "pending": [int(task_.tid) for task_ in p.pending],
+                "out": [[int(task_.tid), str(layer), round(float(s), 9), round(float(e), 9)]
+                        for task_, layer, s, e in p.out],
             }
             for p in pools
         },
     }
-    return _canonical_json_sha256({"tasks_physical_sha256": tasks_physical, "dynamic": dyn})
+    if state_model is not None and scenario is not None and task is not None:
+        st = scenario_obs_state(scenario, state_model, task.arrival)
+        snap["state_model_current"] = {
+            "t": round(float(st.t), 9),
+            "load_index": round(float(st.load_index), 9),
+            "grid_load_level": st.grid_load_level,
+            "fault_state": st.fault_state,
+            "state": st.state,
+        }
+        snap["task_physical_sha256"] = _canonical_json_sha256(_task_physical_key(task))
+    return snap
+
+
+def runner_physical_state_hash(pools, tasks_physical, t, ai,
+                               state_model=None, scenario=None, task=None):
+    """事件 runner 完整物理状态哈希（与 runner_physical_state_snapshot 同源）。"""
+    return _canonical_json_sha256(runner_physical_state_snapshot(
+        pools, tasks_physical, t, ai, state_model=state_model,
+        scenario=scenario, task=task))
 
 
 def _env_physical_initial(env, obs):
@@ -223,6 +249,36 @@ def intervention_audit(env_e4, env_neu, state_model):
             "probe_executed_equal": int(i4["executed_action"]) == int(in_["executed_action"]),
             "probe_next_obs_1_25_equal": bool(np.allclose(o4[:25], on[:25])),
         })
+    # B4：连续多步共同合法动作轨迹 probe，弥补单次动作 probe 覆盖不足
+    env_e4.reset(); env_neu.reset()
+    traj_steps = []
+    prev_e4 = physical_state_snapshot(env_e4)
+    prev_neu = physical_state_snapshot(env_neu)
+    for step in range(min(20, len(env_e4.tasks))):
+        cm4, cmn = env_e4.action_masks(), env_neu.action_masks()
+        common = [i for i in range(4) if bool(cm4[i]) and bool(cmn[i])]
+        if not common:
+            break
+        a = int(common[0])
+        o4, r4, _te4, _tr4, i4 = env_e4.step(a)
+        on, rn, _ten, _trn, in_ = env_neu.step(a)
+        post4 = physical_state_snapshot(env_e4, o4)
+        postn = physical_state_snapshot(env_neu, on)
+        traj_steps.append({
+            "step": step, "action": a,
+            "pre_hash_equal": prev_e4 == prev_neu,
+            "post_hash_equal": post4 == postn,
+            "reward_equal": bool(abs(float(r4) - float(rn)) < 1e-12),
+            "executed_equal": int(i4["executed_action"]) == int(in_["executed_action"]),
+        })
+        prev_e4, prev_neu = post4, postn
+    audit["trajectory_probe"] = {
+        "steps_checked": len(traj_steps),
+        "all_equal": bool(traj_steps) and all(
+            s["pre_hash_equal"] and s["post_hash_equal"]
+            and s["reward_equal"] and s["executed_equal"] for s in traj_steps),
+        "steps": traj_steps,
+    }
     # 恢复初始状态，便于后续实验
     env_e4.reset(); env_neu.reset()
     return audit
@@ -248,10 +304,14 @@ def assert_intervention_boundary(audit):
     for k in ("probe_reward_equal", "probe_executed_equal", "probe_next_obs_1_25_equal"):
         if k in audit and not audit[k]:
             raise AssertionError(f"intervention: same-action probe mismatch: {k}")
+    tp = audit.get("trajectory_probe")
+    if tp is not None and tp.get("steps_checked", 0) > 0 and not tp.get("all_equal"):
+        raise AssertionError("intervention: multi-step trajectory probe mismatch")
     return True
 
 
-def policy_path_audit(tasks, policies_e4, policies_neu, state_model):
+def policy_path_audit(tasks, policies_e4, policies_neu, state_model,
+                      state_model_neu=None):
     """D4 P0-3：覆盖多类策略的实际执行路径审计。
 
     对每类策略分别在 E4/E4-neutral 上运行；检查：
@@ -267,12 +327,17 @@ def policy_path_audit(tasks, policies_e4, policies_neu, state_model):
         _, _, ev4 = run_policy_v103f(ordered, policies_e4[name], scenario="E4",
                                      state_model=state_model, policy_name=name, seed=1)
         _, _, evn = run_policy_v103f(ordered, policies_neu[name], scenario="E4-neutral",
-                                     state_model=state_model, policy_name=name, seed=1)
+                                     state_model=(state_model_neu if state_model_neu is not None
+                                                  else state_model),
+                                     policy_name=name, seed=1)
         if len(ev4) != len(evn) or len(ev4) != len(ordered):
             raise AssertionError(f"{name}: event count mismatch")
         first_diff = None
         mask_diff_ok = True
         prefix_ok = True
+        prefix_hash_ok = True
+        prefix_events_checked = 0
+        hash_checked_events = 0
         for i, (a, b, task) in enumerate(zip(ev4, evn, ordered)):
             ma = np.asarray(a["action_mask"], dtype=bool)
             mb = np.asarray(b["action_mask"], dtype=bool)
@@ -281,20 +346,42 @@ def policy_path_audit(tasks, policies_e4, policies_neu, state_model):
                 mask_diff_ok = False
             if not np.array_equal(ma, mb) and first_diff is None:
                 first_diff = i
+            if (a.get("environment_state_hash") != a.get("pre_state_hash")
+                    or b.get("environment_state_hash") != b.get("pre_state_hash")):
+                prefix_hash_ok = False
+            # 首次业务 mask 差异前：事件结果与完整物理状态必须完全一致
             if first_diff is None:
+                prefix_events_checked += 1
                 for key in ("requested_action", "executed_action",
                             "forced_fallback", "unserved"):
                     if a[key] != b[key]:
                         prefix_ok = False
+                for key in ("pre_state_hash", "post_state_hash",
+                            "pre_state_snapshot", "post_state_snapshot"):
+                    if a.get(key) != b.get(key):
+                        prefix_hash_ok = False
+            # 逐事件：只要两臂执行相同动作，决策前/后完整物理状态（含外生状态模型）必须一致
+            if a["executed_action"] == b["executed_action"]:
+                hash_checked_events += 1
+                for key in ("pre_state_hash", "post_state_hash",
+                            "pre_state_snapshot", "post_state_snapshot"):
+                    if a.get(key) != b.get(key):
+                        prefix_hash_ok = False
         if not mask_diff_ok:
             raise AssertionError(f"{name}: mask diff outside business bits")
         if not prefix_ok:
             raise AssertionError(f"{name}: policy events diverge before first mask diff")
+        if not prefix_hash_ok:
+            raise AssertionError(
+                f"{name}: physical state hash diverges before first mask diff")
         if first_diff is None:
             raise AssertionError(f"{name}: no business mask diff found in paired tasks")
         summary[name] = {"first_mask_diff_index": first_diff,
                          "first_mask_diff_task_id": ordered[first_diff].tid,
                          "prefix_equal": prefix_ok,
+                         "pre_post_hash_prefix_equal": prefix_hash_ok,
+                         "prefix_events_checked": prefix_events_checked,
+                         "hash_checked_events": hash_checked_events,
                          "mask_diff_only_business": mask_diff_ok,
                          "events": len(ev4)}
     return summary
@@ -303,7 +390,8 @@ def policy_path_audit(tasks, policies_e4, policies_neu, state_model):
 def _event_record(task, t, policy_name, scenario, mask, requested, executed,
                   forced_fallback, rejection_reason, unserved, state,
                   seed=0, episode_id=0, simulation_step=0,
-                  environment_state_hash=""):
+                  pre_state_snapshot=None, pre_state_hash="",
+                  post_state_snapshot=None, post_state_hash=""):
     return {
         "task_id": task.tid, "seed": int(seed), "episode_id": int(episode_id),
         "simulation_step": int(simulation_step),
@@ -317,7 +405,11 @@ def _event_record(task, t, policy_name, scenario, mask, requested, executed,
         "fallback_reason_code": rejection_reason if forced_fallback else "",
         "unserved": bool(unserved),
         "action_mask": [bool(x) for x in mask],
-        "environment_state_hash": environment_state_hash,
+        "environment_state_hash": pre_state_hash,
+        "pre_state_snapshot": pre_state_snapshot,
+        "pre_state_hash": pre_state_hash,
+        "post_state_snapshot": post_state_snapshot,
+        "post_state_hash": post_state_hash,
         "grid_load_level": state.grid_load_level,
         "fault_state": state.fault_state,
     }
@@ -387,14 +479,21 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
                 executed = requested
             req_idx = LAYERS.index(requested) if requested in LAYERS else -1
             exe_idx = LAYERS.index(executed) if executed in LAYERS else -1
+            pre_ev = None
             if collect_events:
-                events.append(_event_record(task, t, policy_name, scenario, mask,
-                                            req_idx, exe_idx, forced_fallback,
-                                            rejection_reason, unserved, state,
-                                            seed=seed, episode_id=episode_id,
-                                            simulation_step=ai - 1,
-                                            environment_state_hash=runner_physical_state_hash(
-                                                pools, tasks_physical, t, ai - 1)))
+                pre_snap = runner_physical_state_snapshot(
+                    pools, tasks_physical, t, ai - 1, state_model=state_model,
+                    scenario=scenario, task=task)
+                pre_hash = _canonical_json_sha256(pre_snap)
+                pre_ev = _event_record(
+                    task, t, policy_name, scenario, mask,
+                    req_idx, exe_idx, forced_fallback,
+                    rejection_reason, unserved, state,
+                    seed=seed, episode_id=episode_id,
+                    simulation_step=ai - 1,
+                    pre_state_snapshot=pre_snap, pre_state_hash=pre_hash,
+                    post_state_snapshot=pre_snap, post_state_hash=pre_hash)
+                events.append(pre_ev)
             if unserved:
                 continue
             if executed == "local":
@@ -405,8 +504,52 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
                 edges[1].offer(task, t, queue_order)
             else:
                 cloud.offer(task, t, queue_order)
+            if pre_ev is not None:
+                post_snap = runner_physical_state_snapshot(
+                    pools, tasks_physical, t, ai - 1, state_model=state_model,
+                    scenario=scenario, task=task)
+                pre_ev["post_state_snapshot"] = post_snap
+                pre_ev["post_state_hash"] = _canonical_json_sha256(post_snap)
 
     out = local_out + [rec for p in pools for rec in p.out]
     out.sort(key=lambda x: x[0].tid)
     util = {f"{p.layer}_util": p.busy_time() / (p.slots * horizon) for p in pools}
     return out, util, events
+
+
+def build_trusted_policy(policy_name, *, seed=0, scenario="E4", state_model=None):
+    """生产内部可信工厂：只按策略身份解析实现，不接受外部 callable。
+
+    返回 (impl, canon_identity)。PPO/DQN 依赖显式训练模型，不能由默认工厂构造。
+    """
+    canon = resolve_policy_context(policy_name)
+    if canon in ("PPO", "DQN"):
+        raise ValueError(f"{canon} 需显式传入模型并由评估工厂登记，不能使用默认生产工厂")
+    if canon == "B3":
+        variant = 2
+        if isinstance(policy_name, str) and policy_name.startswith("B3-") \
+                and policy_name[3:].isdigit():
+            variant = int(policy_name[3:])
+        if not 1 <= variant <= 6:
+            raise ValueError(f"unknown B3 variant: {policy_name!r}")
+        impl = make_b3_policies_v103f(seed=seed, scenario=scenario,
+                                      state_model=state_model)[f"B3-{variant}"]
+        return impl, canon
+    pols = make_policies_v103f(seed=seed, scenario=scenario, state_model=state_model)
+    mapping = {"Static": pols["static_rule"], "EDF": pols["edf"],
+               "Greedy": pols["greedy_ept"]}
+    if canon not in mapping:
+        raise ValueError(f"unsupported trusted policy identity: {canon!r}")
+    return mapping[canon], canon
+
+
+def run_policy_by_id(tasks, policy_name, scenario="E4", state_model=None,
+                     queue_order="fifo", load_view=None, collect_events=True,
+                     seed=0, episode_id=0):
+    """生产唯一入口：策略实现由内部可信工厂按 ID 解析；签名不接受任意 callable。"""
+    impl, _canon = build_trusted_policy(
+        policy_name, seed=seed, scenario=scenario, state_model=state_model)
+    return run_policy_v103f(
+        tasks, impl, scenario=scenario, state_model=state_model,
+        queue_order=queue_order, load_view=load_view, policy_name=policy_name,
+        collect_events=collect_events, seed=seed, episode_id=episode_id)

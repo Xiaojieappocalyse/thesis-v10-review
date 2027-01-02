@@ -1,16 +1,16 @@
-=== Day4B clean-env independent rerun (developer-side evidence, NOT acceptance) ===
-timestamp: 2027-01-02T10:40:54
+=== Day4B Round2 P0 fixes: clean-env independent rerun (developer-side, NOT acceptance) ===
+timestamp: 2027-01-02T11:00:46
 python: 3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]
 executable: C:\Python314\python.exe
 platform: Windows-11-10.0.26200-SP0
 dependencies: {'numpy': '2.3.5', 'torch': '2.10.0+cpu', 'gymnasium': '1.4.0', 'stable_baselines3': '2.9.2', 'sb3_contrib': '2.9.2'}
-clean_dir: C:\Users\HP\AppData\Local\Temp\v103f_clean_env_0zivuajm
-source_scope: controlled sim/ files from SOURCE_MANIFEST_sha256.txt only (no models/logs/results/__pycache__/.mimosa)
-copied_files: 71
+clean_dir: C:\Users\HP\AppData\Local\Temp\v103f_r2_clean_re_v848a
+source_scope: sim/ files listed in SOURCE_MANIFEST_sha256.txt only (no models/logs/results/__pycache__/.mimosa)
+copied_files: 72
 copied_sha256_mismatches: []
 command: C:\Python314\python.exe -E -m unittest discover -s tests -p test_*.py -v
-isolation_flags: -E (ignore PYTHONPATH and other PYTHON* env vars; installed site-packages allowed)
-caveat: local clean temp dir, NOT a GitHub checkout (reviewer-side 403 blocked upload); NOT third-party hardware
+isolation_flags: -E (ignore PYTHON* env vars; installed site-packages allowed)
+caveat: local clean temp dir, NOT a GitHub checkout or reviewer-side hardware; NOT acceptance
 exit_code: 0
 --- stdout ---
 
@@ -52,6 +52,8 @@ test_runner_enforces_context (test_day4_p0.TestPolicyContextEnforce.test_runner_
 test_raw_policy_call_rejected_and_internal_refs_blocked (test_day4_p0.TestPolicyContextNoBypass.test_raw_policy_call_rejected_and_internal_refs_blocked) ... ok
 test_event_environment_state_hash_is_real_physical_hash (test_day4b_intervention_negative.TestCompletePhysicalSnapshot.test_event_environment_state_hash_is_real_physical_hash) ... ok
 test_pre_post_hash_covers_all_key_physical_state (test_day4b_intervention_negative.TestCompletePhysicalSnapshot.test_pre_post_hash_covers_all_key_physical_state) ... ok
+test_event_level_pre_post_hash_covers_state_model_and_detects_tamper (test_day4b_intervention_negative.TestInterventionBoundaryNegative.test_event_level_pre_post_hash_covers_state_model_and_detects_tamper)
+P0-2���¼��� pre/post �����������պ�����״̬ģ�ͣ�·��������¼�����۸ġ� ... ok
 test_tamper_business_mask_is_visible_but_not_physical (test_day4b_intervention_negative.TestInterventionBoundaryNegative.test_tamper_business_mask_is_visible_but_not_physical)
 ҵ��λ������ͬ�������������� pre/post ��ϣ����һ�¡� ... ok
 test_tamper_initial_physical_state (test_day4b_intervention_negative.TestInterventionBoundaryNegative.test_tamper_initial_physical_state) ... ok
@@ -75,6 +77,8 @@ test_factory_registered_ppo_and_b3_identities (test_day4b_trusted_registry.TestT
 �����Ǽǵ� PPO/B3 ʵ��ҲӦͨ��ע�������У�顣 ... ok
 test_frozen_registry_rejects_new_or_replaced_implementations (test_day4b_trusted_registry.TestTrustedPolicyRegistry.test_frozen_registry_rejects_new_or_replaced_implementations)
 ������ֹ�������滻�ѵǼ�ʵ�֣��ָ��ֳ�������Ⱦ�������ԡ� ... ok
+test_public_registration_api_removed_and_runtime_lambda_rejected (test_day4b_trusted_registry.TestTrustedPolicyRegistry.test_public_registration_api_removed_and_runtime_lambda_rejected)
+P0-1������������÷��Զ��ṩ token �Ĺ���ע����ڣ������� lambda �޷��Ǽǡ� ... ok
 test_registered_policy_object_replacement_rejected (test_day4b_trusted_registry.TestTrustedPolicyRegistry.test_registered_policy_object_replacement_rejected)
 ע����滻�ֵ��еĲ��Զ��󣬲��ý�ԭ����ִ�С� ... ok
 test_registered_policy_tag_tampering_rejected (test_day4b_trusted_registry.TestTrustedPolicyRegistry.test_registered_policy_tag_tampering_rejected)
@@ -119,6 +123,6 @@ test_load_index_and_levels (test_state_model.TestStateModel.test_load_index_and_
 test_state_values_and_multiplier (test_state_model.TestStateModel.test_state_values_and_multiplier) ... ok
 
 ----------------------------------------------------------------------
-Ran 94 tests in 4.380s
+Ran 96 tests in 5.170s
 
 OK

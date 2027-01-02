@@ -12,7 +12,8 @@ from generator import Task
 from env import _Pool
 from load_state_model import RunStateModel
 from policy_context import (GuardedTask, GuardedPool, PolicyContext,
-                            guard_decision, register_test_policy, require_guarded)
+                            guard_decision, require_guarded)
+from test_policy_fixture import make_fixture_policy
 from policies_v103f import make_policies_v103f, make_b3_policies_v103f
 from scenario_runner_v103f import run_policy_v103f
 from eval_v103f import make_ppo_policy_v103f, make_dqn_policy_v103f
@@ -129,14 +130,10 @@ class TestIdentityBinding(unittest.TestCase):
     def test_reflection_escape_raises_in_runner(self):
         sm = RunStateModel(seed=1)
         t = _task()
-        for fn in (
-            lambda t, e, c: vars(t),
-            lambda t, e, c: t.__dict__,
-            lambda t, e, c: object.__getattribute__(t, "_task"),
-            lambda t, e, c: t.output_tokens,
-        ):
-            # 显式登记为 Greedy 后再逃逸，确保被信息接口而非注册表提前挡下
-            register_test_policy("Greedy", fn)
+        for behavior in ("leak_vars", "leak_dict",
+                         "leak_object_getattribute", "leak_output_tokens"):
+            # 由独立测试夹具固定行为桩逃逸，确保被信息接口而非注册表提前挡下
+            fn = make_fixture_policy("Greedy", behavior)
             with self.assertRaises((PermissionError, TypeError, AttributeError)):
                 run_policy_v103f([t], fn, scenario="E4", state_model=sm,
                                  policy_name="Greedy")

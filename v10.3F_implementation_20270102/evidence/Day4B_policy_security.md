@@ -1,7 +1,9 @@
 # Day 4-B evidence: 权限边界、快照隔离与 Runner 身份绑定
 
+> **历史基线文档（已 superseded）**：本文仅记录 Day 4-B 初期 B1/B2/B3 状态。B4/B5 后续进展以 `Day4B_Independent_Adversarial_Audit_Fixes.md`、`Day4B_clean_env_rerun.log` 与第二轮 P0 整改报告 `Day4B_Round2_P0_Fixes.md` 为准。
+
 日期：2027-01-02
-范围：B1 PolicyContext 重构 + B2 Runner 权限绑定 + B3 反射/绕过测试；B4 审计字段补强与 B5 独立环境复跑尚未完成。
+范围：B1 PolicyContext 重构 + B2 Runner 权限绑定 + B3 反射/绕过测试；B4 审计字段补强与 B5 独立环境复跑尚未完成（为当时状态，见上方说明）。
 
 ## 环境（本地复跑记录，非独立第三方环境）
 

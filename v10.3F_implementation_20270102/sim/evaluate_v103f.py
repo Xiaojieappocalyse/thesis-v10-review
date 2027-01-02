@@ -14,8 +14,7 @@ from obs_v103f import (OBS_VERSION_V103F, OBS_DIM_V103F, OBS_SCHEMA_HASH,
                        validate_obs_meta)
 from load_state_model import RunStateModel
 from generator import generate
-from policies_v103f import make_policies_v103f
-from scenario_runner_v103f import run_policy_v103f
+from scenario_runner_v103f import run_policy_by_id
 from metrics import summarize
 
 STATE_SCENARIOS = ("E3", "E4", "E4-neutral")
@@ -50,12 +49,10 @@ def evaluate_v103f(scenario="E4", seeds=(1,), load_mult=1.0, burst_mult=1.0,
                        if scenario in STATE_SCENARIOS else None)
         tasks = generate(int(seed) * 1000, load_mult=load_mult, burst_mult=burst_mult,
                          scenario=scenario, state_model=state_model)
-        pols = make_policies_v103f(seed=int(seed), scenario=scenario, state_model=state_model)
         for name in policies:
-            choose = pols[name]
-            recs, util, events = run_policy_v103f(
-                tasks, choose, scenario=scenario, state_model=state_model,
-                policy_name=name)
+            recs, util, events = run_policy_by_id(
+                tasks, name, scenario=scenario, state_model=state_model,
+                seed=int(seed))
             m = summarize(recs)
             m.update(util)
             m.update({"scenario": scenario, "seed": int(seed), "policy": name,

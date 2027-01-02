@@ -10,9 +10,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from generator import Task
 from env import _Pool, _PoolView
 from load_state_model import RunStateModel
+import policy_context
 from policy_context import (POLICY_CONTEXT_ALIASES, TRUSTED_POLICIES,
-                            GuardedPool, GuardedTask, guard_decision,
-                            register_test_policy)
+                            GuardedPool, GuardedTask, _tag_trusted_impl,
+                            guard_decision)
 from policies_v103f import make_b3_policies_v103f, make_policies_v103f
 from eval_v103f import make_ppo_policy_v103f
 from obs_v103f import OBS_VERSION_V103F, OBS_SCHEMA_HASH
@@ -91,15 +92,33 @@ class TestTrustedPolicyRegistry(unittest.TestCase):
 
     def test_frozen_registry_rejects_new_or_replaced_implementations(self):
         """冻结后禁止新增或替换已登记实现；恢复现场避免污染其他测试。"""
+        from test_policy_fixture import make_fixture_policy
         before = TRUSTED_POLICIES.is_frozen()
         try:
             TRUSTED_POLICIES.freeze()
             with self.assertRaises(PermissionError):
-                register_test_policy("Greedy", lambda t, e, c: "edge1")
+                make_fixture_policy("PPO", "force_edge2")
             with self.assertRaises(PermissionError):
-                register_test_policy("Greedy", self.pols["greedy_ept"])
+                _tag_trusted_impl("Greedy", self.pols["greedy_ept"], source="factory")
         finally:
             TRUSTED_POLICIES._frozen = before
+
+    def test_public_registration_api_removed_and_runtime_lambda_rejected(self):
+        """P0-1：不存在替调用方自动提供 token 的公开注册入口；运行期 lambda 无法登记。"""
+        self.assertFalse(hasattr(policy_context, "register_factory_policy"))
+        self.assertFalse(hasattr(policy_context, "register_test_policy"))
+        rogue = lambda t, e, c: "edge1"
+        rogue.policy_context_name = "Greedy"
+        with self.assertRaises(PermissionError):
+            _tag_trusted_impl("Greedy", rogue, source="factory")
+        with self.assertRaises(ValueError):
+            run_policy_v103f([self.task], rogue, scenario="E4",
+                             state_model=self.sm, policy_name="Greedy")
+        import inspect
+        from scenario_runner_v103f import run_policy_by_id
+        params = inspect.signature(run_policy_by_id).parameters
+        self.assertNotIn("choose_layer", params)
+        self.assertNotIn("impl", params)
 
     def test_factory_registered_ppo_and_b3_identities(self):
         """工厂登记的 PPO/B3 实现也应通过注册表身份校验。"""

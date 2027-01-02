@@ -7,7 +7,7 @@ from policies import _ept, nearest_edge
 from business_mask import final_mask, legal_actions
 from obs_v103f import scenario_obs_state
 from rng_keyed import keyed_uniform
-from policy_context import register_factory_policy, require_guarded
+from policy_context import _tag_trusted_impl, require_guarded
 
 LAYERS = ("local", "edge1", "edge2", "cloud")
 
@@ -62,7 +62,7 @@ def make_policies_v103f(seed=0, scenario="E4", state_model=None):
 
     def _tag(fn, ctx_name):
         fn.policy_context_name = ctx_name
-        register_factory_policy(ctx_name, fn)
+        _tag_trusted_impl(ctx_name, fn, source="factory")
         return fn
 
     return {
@@ -148,6 +148,6 @@ def make_b3_policies_v103f(seed=0, scenario="E4", state_model=None):
     out = {}
     for v in range(1, 7):
         impl = B3Policy(v, scenario, state_model, base, seed)
-        register_factory_policy("B3", impl)
+        _tag_trusted_impl("B3", impl, source="factory")
         out[f"B3-{v}"] = impl
     return out

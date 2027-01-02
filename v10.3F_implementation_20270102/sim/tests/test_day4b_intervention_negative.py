@@ -14,7 +14,6 @@ from scenario_runner_v103f import (
     _canonical_json_sha256, assert_intervention_boundary, assert_pair_contract,
     intervention_audit, make_paired_e4_neutral, pair_audit, run_policy_v103f)
 from policies_v103f import make_policies_v103f
-from policy_context import register_test_policy
 
 
 def _tasks():
@@ -161,6 +160,36 @@ class TestInterventionBoundaryNegative(unittest.TestCase):
         self.assertEqual(a["obs_dim26_e4_neu"], (0.0, 1.0))
         self.assertTrue(a["pre_state_equal"])
         self.assertTrue(a["post_state_equal"])
+
+    def test_event_level_pre_post_hash_covers_state_model_and_detects_tamper(self):
+        """P0-2：事件级 pre/post 完整物理快照含外生状态模型，路径审计逐事件检出篡改。"""
+        from scenario_runner_v103f import policy_path_audit
+        sm = RunStateModel(seed=1)
+        tasks = _tasks()
+        pols_e4 = make_policies_v103f(seed=1, scenario="E4", state_model=sm)
+        pols_neu = make_policies_v103f(seed=1, scenario="E4-neutral", state_model=sm)
+        _, _, ev4 = run_policy_v103f(tasks, pols_e4["greedy_ept"], scenario="E4",
+                                     state_model=sm, policy_name="Greedy")
+        for ev in ev4:
+            self.assertEqual(ev["environment_state_hash"], ev["pre_state_hash"])
+            self.assertEqual(len(ev["pre_state_hash"]), 64)
+            self.assertEqual(len(ev["post_state_hash"]), 64)
+            for snap in (ev["pre_state_snapshot"], ev["post_state_snapshot"]):
+                self.assertIn("state_model_sha256", snap)
+                self.assertIn("state_model_current", snap)
+                self.assertIn("task_physical_sha256", snap)
+        summary = policy_path_audit(tasks, {"Greedy": pols_e4["greedy_ept"]},
+                                    {"Greedy": pols_neu["greedy_ept"]}, sm)
+        self.assertTrue(summary["Greedy"]["pre_post_hash_prefix_equal"])
+        self.assertGreater(summary["Greedy"]["hash_checked_events"], 0)
+        # 篡改一臂外生状态模型时间线 → 首次业务干预前物理哈希必不一致
+        sm_neu = RunStateModel(seed=1)
+        s0 = sm_neu._snaps[0]
+        sm_neu._snaps[0] = replace(s0, load_index=s0.load_index + 0.3)
+        with self.assertRaises(AssertionError):
+            policy_path_audit(tasks, {"Greedy": pols_e4["greedy_ept"]},
+                              {"Greedy": pols_neu["greedy_ept"]}, sm,
+                              state_model_neu=sm_neu)
 
 
 if __name__ == "__main__":
