@@ -1,0 +1,7 @@
+N=  10 | False   0.040s     0.04MB | True   0.059s     0.15MB | snap_mean=    692.5B out_share=19.08% events_total=  0.007MB
+N=  50 | False   0.349s     0.07MB | True   0.506s     0.93MB | snap_mean=   1078.6B out_share=46.49% events_total=  0.051MB
+N= 100 | False   0.999s     0.11MB | True   4.846s     2.52MB | snap_mean=   1563.1B out_share=63.73% events_total=  0.149MB
+N= 200 | False  11.630s     0.19MB | True  17.361s     7.43MB | snap_mean=   2451.6B out_share=76.71% events_total=  0.468MB
+N= 500 | False  22.781s     0.46MB | True  33.089s    39.20MB | snap_mean=   5406.0B out_share=89.33% events_total=  2.578MB
+N=1000 | False  79.666s     0.90MB | True 119.523s   155.21MB | snap_mean=  10601.6B out_share=94.13% events_total= 10.110MB
+component: {'reps': 300, 'tasks_physical_hash_ms_per_call': 5.7986, 'full_runner_snapshot_ms_per_call': 5.6235, 'hash_share_of_snapshot_pct': 103.11}

@@ -1,0 +1,27 @@
+{
+  "acceptance_baseline_commit": "32f73179b1a08b7b3230c6ef0890d981b7864537",
+  "github_remote": "https://github.com/Xiaojieappocalyse/thesis-v10-review",
+  "github_head_verified": "32f73179b1a08b7b3230c6ef0890d981b7864537",
+  "commit_time": "2027-01-02 11:28:10 +0800",
+  "commit_subject": "Day4B P0-2 final boundary fix: exception-path purity check and dynamic tasks physical hash",
+  "manifest_path": "v10.3F_implementation_20270102/SOURCE_MANIFEST_sha256.txt",
+  "manifest_sha256": "b6370cf9ee441a021701fc005f92652b94357a38e83aacec606a027132bf6f46",
+  "manifest_bytes": 13302,
+  "manifest_entries": 97,
+  "manifest_blob_mismatch": 0,
+  "local_vs_commit_controlled_file_mismatch": 0,
+  "isolated_sim_files": 73,
+  "key_file_sha256": {
+    "sim/scenario_runner_v103f.py": "94ed32268728d4406cc3e40de748616c2e03c40d2540ea11bfc30a29cf3f6893",
+    "sim/tests/test_day4b_policy_state_boundary.py": "a9c470fbe06fcee38a4fb52083475504e3bd623a0528d547f6dbd95e8472c63b",
+    "sim/tests/test_policy_fixture.py": "ead5be3b3cc6ac83890b53393d5b2f9767463070be44ace5825ccb405bde6246",
+    "evidence/Day4B_P0_2_FinalBoundaryFix.md": "d547d4a8a86d57070b0b193b82a1c29e0b3681bc61c9b5a859d3f95e5d6bee84",
+    "evidence/Day4B_P0_2_final_boundary_tests.log": "75c3e8af969ed3d1607ce272a762d57023ee64bca4d905312e8707caf80e3051",
+    "evidence/Day4B_P0_2_StateBoundary_Followup.md": "c351826008b723e491cd780250cfee72bf5f4f3a3433a671210d5cda2aca8e06",
+    "evidence/Day4B_Round2_P0_Fixes.md": "98ec3e8e86feba9ba2b69579ee15595f8e495fb47c46258904e76dd4adbd2d5d",
+    "evidence/Day4B_Independent_Adversarial_Audit_Fixes.md": "dfa8082ee0a55ed37c485bbdb100953c0c67b536f1fb4727b1620cc21ab854f2",
+    "evidence/Day4B_clean_env_rerun.log": "ec3507b9805dfb0bdbb1c0ff666de5b0ff46f8f5dd369e250a9529adc75d2eac"
+  },
+  "method": "git ls-tree -r -z <commit> + git cat-file blob，逐条与 SOURCE_MANIFEST_sha256.txt 比对；隔离工作副本仅提取该 commit 的 73 个受控 sim 文件，未混用 bac7882/3156628/38a3a66 或本地工作副本。",
+  "github_head_after_acceptance": "32f73179b1a08b7b3230c6ef0890d981b7864537"
+}
