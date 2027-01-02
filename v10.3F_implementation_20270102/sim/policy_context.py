@@ -67,44 +67,69 @@ class PolicyContext:
 
 
 class GuardedTask:
-    """策略可见任务代理：未授权字段访问直接抛 PermissionError。"""
+    """策略可见任务代理：未授权字段访问/内部引用均直接抛 PermissionError。"""
     def __init__(self, task, ctx: PolicyContext):
         object.__setattr__(self, "_task", task)
         object.__setattr__(self, "_ctx", ctx)
 
+    def __getattribute__(self, name):
+        if name in ("_task", "_ctx"):
+            raise PermissionError("禁止访问 GuardedTask 内部引用")
+        return object.__getattribute__(self, name)
+
     def __getattr__(self, name):
-        self._ctx.require("task." + name)
-        return getattr(self._task, name)
+        ctx = object.__getattribute__(self, "_ctx")
+        task = object.__getattribute__(self, "_task")
+        ctx.require("task." + name)
+        return getattr(task, name)
 
     def __setattr__(self, name, value):
         raise AttributeError("策略上下文中的任务为只读代理")
 
     def __repr__(self):
-        return f"GuardedTask({self._ctx.policy_name})"
+        ctx = object.__getattribute__(self, "_ctx")
+        return f"GuardedTask({ctx.policy_name})"
 
 
 class GuardedPool:
-    """策略可见池代理：仅暴露 context 允许的字段/方法。"""
+    """策略可见池代理：仅暴露 context 允许的字段/方法；内部引用不可访问。"""
     def __init__(self, pool, ctx: PolicyContext):
         object.__setattr__(self, "_pool", pool)
         object.__setattr__(self, "_ctx", ctx)
 
+    def __getattribute__(self, name):
+        if name in ("_pool", "_ctx"):
+            raise PermissionError("禁止访问 GuardedPool 内部引用")
+        return object.__getattribute__(self, name)
+
     def __getattr__(self, name):
+        pool = object.__getattribute__(self, "_pool")
+        ctx = object.__getattribute__(self, "_ctx")
         field = "pool." + name
-        if not self._ctx.can_access(field):
-            raise PermissionError(f"{self._ctx.policy_name} 无权访问池字段 {field!r}")
-        return getattr(self._pool, name)
+        if not ctx.can_access(field):
+            raise PermissionError(f"{ctx.policy_name} 无权访问池字段 {field!r}")
+        return getattr(pool, name)
 
     def __setattr__(self, name, value):
         raise AttributeError("策略上下文中的池为只读代理")
 
     def __repr__(self):
-        return f"GuardedPool({self._ctx.policy_name})"
+        ctx = object.__getattribute__(self, "_ctx")
+        return f"GuardedPool({ctx.policy_name})"
 
 
 def guard_decision(policy_name, task, edges, cloud):
     ctx = PolicyContext(policy_name)
     return GuardedTask(task, ctx), [GuardedPool(p, ctx) for p in edges], GuardedPool(cloud, ctx)
+
+
+def require_guarded(task, edges, cloud):
+    """正式策略必须经 guarded runner 调用；直接裸调原始对象明确失败。"""
+    if not isinstance(task, GuardedTask):
+        raise TypeError("策略必须通过 guarded runner / guard_decision 调用（禁止裸调原始 task）")
+    if not all(isinstance(p, GuardedPool) for p in list(edges) + [cloud]):
+        raise TypeError("策略必须通过 guarded runner / guard_decision 调用（禁止裸调原始 pool）")
+    return True
 
 
 def check_same_information_set(policies):
