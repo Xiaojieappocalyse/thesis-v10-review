@@ -15,10 +15,11 @@ import config as C
 from env import _Pool, _PoolView
 from obs_view import PoolFeat
 from obs_v103f import scenario_obs_state
-from business_mask import final_mask, legal_actions
+from business_mask import final_mask, legal_actions, physical_mask, business_mask
 from load_state_model import RunStateModel
 from generator import generate
 from gym_env_v103f import EdgeOffloadEnvV103F
+from policy_context import guard_decision
 
 LAYERS = ("local", "edge1", "edge2", "cloud")
 
@@ -113,17 +114,82 @@ def assert_pair_contract(env_e4, env_neu, audit):
     return True
 
 
+def intervention_audit(env_e4, env_neu, state_model):
+    """D4 P0-3：干预边界审计（干预前共同条件/干预变量/之后允许差异）。"""
+    obs_e4, _ = env_e4.reset()
+    obs_neu, _ = env_neu.reset()
+    audit = pair_audit(env_e4, env_neu, state_model, obs_e4, obs_neu)
+    t0 = env_e4.tasks[0]
+    m4 = env_e4.action_masks()
+    mn = env_neu.action_masks()
+    audit["physical_mask_equal"] = bool(
+        np.array_equal(physical_mask(t0), physical_mask(env_neu.tasks[0])))
+    # 初始 mask 应与 final_mask 公式一致；两臂差异不得来自 physical_mask
+    st4 = scenario_obs_state("E4", env_e4.state_model, t0.arrival)
+    stn = scenario_obs_state("E4-neutral", env_neu.state_model, t0.arrival)
+    expected4 = final_mask(t0, scenario="E4", state=st4)
+    expectedn = final_mask(env_neu.tasks[0], scenario="E4-neutral", state=stn)
+    audit["mask_formula_match"] = bool(np.array_equal(m4, expected4) and np.array_equal(mn, expectedn))
+    diff = m4 ^ mn
+    # 两臂业务差异允许的位：cloud/edge 业务位；物理位不得成为差异来源
+    business_diff = business_mask(t0, "E4") ^ business_mask(env_neu.tasks[0], "E4-neutral")
+    audit["mask_diff_only_business"] = bool(np.array_equal(diff, diff & business_diff))
+    audit["obs_dim26_e4_neu"] = (float(obs_e4[25]), float(obs_neu[25]))
+    # 同一合法动作下 reward/执行/下一状态 1–25 应一致（业务差异之外规则一致）
+    legal_both = [i for i in range(4) if bool(m4[i]) and bool(mn[i])]
+    if legal_both:
+        a = int(legal_both[0])
+        o4, r4, _te4, _tr4, i4 = env_e4.step(a)
+        on, rn, _ten, _trn, in_ = env_neu.step(a)
+        audit.update({
+            "probe_action": a,
+            "probe_reward_equal": bool(abs(float(r4) - float(rn)) < 1e-12),
+            "probe_executed_equal": int(i4["executed_action"]) == int(in_["executed_action"]),
+            "probe_next_obs_1_25_equal": bool(np.allclose(o4[:25], on[:25])),
+        })
+    # 恢复初始状态，便于后续实验
+    env_e4.reset(); env_neu.reset()
+    return audit
+
+
+def assert_intervention_boundary(audit):
+    if audit.get("tasks_e4_sha256") != audit.get("tasks_neu_sha256"):
+        raise AssertionError("intervention: tasks differ")
+    if audit.get("initial_e4") != audit.get("initial_neu"):
+        raise AssertionError("intervention: initial physical state differs")
+    if not audit.get("obs_1_25_equal"):
+        raise AssertionError("intervention: obs 1-25 differ")
+    if not audit.get("physical_mask_equal"):
+        raise AssertionError("intervention: physical mask differs")
+    if not audit.get("mask_formula_match"):
+        raise AssertionError("intervention: env masks do not match final_mask formula")
+    if not audit.get("mask_diff_only_business"):
+        raise AssertionError("intervention: mask diff is not only business mask")
+    for k in ("probe_reward_equal", "probe_executed_equal", "probe_next_obs_1_25_equal"):
+        if k in audit and not audit[k]:
+            raise AssertionError(f"intervention: same-action probe mismatch: {k}")
+    return True
+
+
 def _event_record(task, t, policy_name, scenario, mask, requested, executed,
-                  forced_fallback, rejection_reason, unserved, state):
+                  forced_fallback, rejection_reason, unserved, state,
+                  seed=0, episode_id=0, simulation_step=0):
     return {
-        "task_id": task.tid, "seed_task_arrival": getattr(task, "arrival", None),
+        "task_id": task.tid, "seed": int(seed), "episode_id": int(episode_id),
+        "simulation_step": int(simulation_step),
+        "seed_task_arrival": getattr(task, "arrival", None),
         "scenario": scenario, "policy": policy_name,
+        "mask_source": "final_mask",
         "requested_action": requested,
         "executed_action": executed,
         "forced_fallback": bool(forced_fallback),
         "rejection_reason": rejection_reason,
+        "fallback_reason_code": rejection_reason if forced_fallback else "",
         "unserved": bool(unserved),
         "action_mask": [bool(x) for x in mask],
+        "environment_state_hash": hashlib.sha256(
+            f"{scenario}|{policy_name}|{task.tid}|{t:.9f}|{requested}|{executed}|"
+            f"{','.join('1' if x else '0' for x in mask)}".encode("utf-8")).hexdigest(),
         "grid_load_level": state.grid_load_level,
         "fault_state": state.fault_state,
     }
@@ -131,7 +197,7 @@ def _event_record(task, t, policy_name, scenario, mask, requested, executed,
 
 def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
                      queue_order="fifo", load_view=None, policy_name="rule",
-                     collect_events=True):
+                     collect_events=True, seed=0, episode_id=0):
     """事件仿真 v103f：每任务用 final_mask 校验；返回 (records, util, events)。"""
     if scenario in ("E3", "E4", "E4-neutral") and state_model is None:
         raise ValueError(f"scenario {scenario} requires state_model")
@@ -171,7 +237,9 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
             mask = final_mask(task, scenario=scenario, state=state)
             legal = legal_actions(mask)
             legal_names = [LAYERS[i] for i in legal]
-            requested = choose_layer(task, e_objs, c_obj)
+            # D4 P0-1：所有策略经统一 PolicyContext 代理读取可见字段
+            g_task, g_edges, g_cloud = guard_decision("Greedy", task, e_objs, c_obj)
+            requested = choose_layer(g_task, g_edges, g_cloud)
             forced_fallback = False
             rejection_reason = ""
             unserved = False
@@ -191,7 +259,9 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
             if collect_events:
                 events.append(_event_record(task, t, policy_name, scenario, mask,
                                             req_idx, exe_idx, forced_fallback,
-                                            rejection_reason, unserved, state))
+                                            rejection_reason, unserved, state,
+                                            seed=seed, episode_id=episode_id,
+                                            simulation_step=ai - 1))
             if unserved:
                 continue
             if executed == "local":
