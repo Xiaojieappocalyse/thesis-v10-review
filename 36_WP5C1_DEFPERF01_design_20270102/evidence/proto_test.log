@@ -1,0 +1,15 @@
+test_append_atomic_on_failure (__main__.TestProtoAppendOnlyOut.test_append_atomic_on_failure) ... ok
+test_blocks_api_mutation_and_legacy_attr_names (__main__.TestProtoAppendOnlyOut.test_blocks_api_mutation_and_legacy_attr_names) ... ok
+test_busy_time_propagates_integrity_failure (__main__.TestProtoAppendOnlyOut.test_busy_time_propagates_integrity_failure) ... ok
+test_copied_metadata_forgery_with_both_slots_caught_by_full_audit (__main__.TestProtoAppendOnlyOut.test_copied_metadata_forgery_with_both_slots_caught_by_full_audit)
+同时替换两个槽并照抄摘要：O(1) 无法扫描中间节点，由 verify_full 检出。 ... ok
+test_digest_matches_legacy_many_appends (__main__.TestProtoAppendOnlyOut.test_digest_matches_legacy_many_appends) ... ok
+test_empty_and_single_edges (__main__.TestProtoAppendOnlyOut.test_empty_and_single_edges) ... ok
+test_failed_append_type_does_not_change_state (__main__.TestProtoAppendOnlyOut.test_failed_append_type_does_not_change_state) ... ok
+test_middle_record_whole_state_replacement_blocked (__main__.TestProtoAppendOnlyOut.test_middle_record_whole_state_replacement_blocked) ... ok
+test_record_digest_inconsistency_blocked (__main__.TestProtoAppendOnlyOut.test_record_digest_inconsistency_blocked) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.064s
+
+OK

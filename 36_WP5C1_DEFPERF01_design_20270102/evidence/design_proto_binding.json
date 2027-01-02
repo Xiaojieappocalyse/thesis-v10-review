@@ -1,0 +1,35 @@
+{
+  "generated_at": "2027-01-02T14:02:36+08:00",
+  "purpose": "WP5-C1 DEF-PERF-01 design review only; prototype is not controlled source and not acceptance evidence",
+  "design_baseline_commit": "aa7fdfe944f7bcde4319ba068b73db5d7ca462e1",
+  "design_baseline_file": "v10.3F_implementation_20270102/sim/env.py",
+  "design_baseline_env_sha256_lf": "89d6e36cc9c498bda34f61255268adf9654ebc799955625615e73f30ad181ce4",
+  "local_workspace_env_lf_normalized_sha256": "89d6e36cc9c498bda34f61255268adf9654ebc799955625615e73f30ad181ce4",
+  "controlled_source_modified": false,
+  "prototype_test_summary": {
+    "tests_run": 9,
+    "failures": 0,
+    "errors": 0,
+    "result": "OK"
+  },
+  "prototype_bench_key_metrics": {
+    "digest_equivalence": true,
+    "legacy_peak_bytes_per_record": 240.5,
+    "proto_peak_bytes_per_record": 168.8,
+    "snapshot_pair_legacy_median_us": 3.0683,
+    "snapshot_pair_proto_median_us": 4.2397,
+    "snapshot_pair_ratio": 1.382,
+    "estimated_added_s_N1000_3pools_3phase": 0.0105,
+    "verify_full_N1000_median_us": 4093.69
+  },
+  "file_sha256": {
+    "prototype/append_only_out_proto.py": "ee92799b8b71062bc8e7ac80fe0dea473dff502fec0a25a2ae5e3e00d4c0b26a",
+    "prototype/test_proto.py": "a4182b7b8af969eed3213b64ed497233c73c26a78e6165d72a479468d7dee6b6",
+    "prototype/bench_proto.py": "35dab2b575b27f47d4750ba08d474d7b2e46026b9a55e357b1220685666c519f",
+    "evidence/proto_test.log": "4bff8d520d230c0a4d2073a27f99dfa8b7f7ea516944e22682649a3ce30a876a",
+    "evidence/proto_bench.json": "99423ad5e39b0cfab1c2db9ee5279e25486e3753d35522e6a92603842069c089",
+    "WP5C1_DEF-PERF-01_修复设计审查稿_20270102.md": "4d15e6350e44b27324ce09f14b3823778c7e797c4324c7a29734942a86170f9e",
+    "WP5C1_DEF-PERF-01_负向测试与验收方案_20270102.md": "53a6d96755f8bc81208928c622af3eb32e5c9a59003c40a34aa37336a39bb5e5"
+  },
+  "line_endings": "all text files normalized to LF"
+}

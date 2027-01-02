@@ -1,0 +1,142 @@
+{
+  "generated_at": "2027-01-02T14:00:52+0800",
+  "python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "note": "design feasibility only; not acceptance evidence",
+  "digest_equivalence": {
+    "equal": true,
+    "digest": "56b6eb659edbfc1bbad433564fc37cb5af47a3d93ce94cb33431fa7e6e279a75",
+    "proto_verify_full": true
+  },
+  "build": {
+    "legacy": {
+      "append_n": 5000,
+      "elapsed_s_min_of_3": 0.1323,
+      "peak_traced_bytes": 1202456,
+      "peak_bytes_per_record": 240.5,
+      "digest": "75c1553499b3ef0524e12d3fb3244cc4c9150c3e3c543528ad14633552a271af"
+    },
+    "proto": {
+      "append_n": 5000,
+      "elapsed_s_min_of_3": 0.1661,
+      "peak_traced_bytes": 843777,
+      "peak_bytes_per_record": 168.8,
+      "digest": "75c1553499b3ef0524e12d3fb3244cc4c9150c3e3c543528ad14633552a271af"
+    }
+  },
+  "hot_path_N1000": {
+    "legacy": {
+      "out_count": {
+        "median_us": 1.0818,
+        "min_us": 1.0788,
+        "max_us": 1.117,
+        "samples_us": [
+          1.0788,
+          1.079,
+          1.0818,
+          1.0956,
+          1.117
+        ]
+      },
+      "out_digest": {
+        "median_us": 1.8937,
+        "min_us": 1.8134,
+        "max_us": 2.2268,
+        "samples_us": [
+          1.8134,
+          1.8704,
+          1.8937,
+          2.0438,
+          2.2268
+        ]
+      },
+      "snapshot_pair": {
+        "median_us": 3.0683,
+        "min_us": 2.9475,
+        "max_us": 3.5666,
+        "samples_us": [
+          2.9475,
+          3.0675,
+          3.0683,
+          3.1213,
+          3.5666
+        ]
+      },
+      "busy_time_iter": {
+        "median_us": 56.3655,
+        "min_us": 53.5245,
+        "max_us": 58.4125,
+        "samples_us": [
+          53.5245,
+          54.707,
+          56.3655,
+          57.0325,
+          58.4125
+        ]
+      }
+    },
+    "proto": {
+      "out_count": {
+        "median_us": 2.0834,
+        "min_us": 2.0327,
+        "max_us": 2.1882,
+        "samples_us": [
+          2.0327,
+          2.0551,
+          2.0834,
+          2.1224,
+          2.1882
+        ]
+      },
+      "out_digest": {
+        "median_us": 2.1554,
+        "min_us": 2.1296,
+        "max_us": 2.1966,
+        "samples_us": [
+          2.1296,
+          2.1436,
+          2.1554,
+          2.1618,
+          2.1966
+        ]
+      },
+      "snapshot_pair": {
+        "median_us": 4.2397,
+        "min_us": 4.0132,
+        "max_us": 6.2383,
+        "samples_us": [
+          4.0132,
+          4.1134,
+          4.2397,
+          5.052,
+          6.2383
+        ]
+      },
+      "busy_time_iter": {
+        "median_us": 102.513,
+        "min_us": 97.803,
+        "max_us": 111.661,
+        "samples_us": [
+          97.803,
+          99.7575,
+          102.513,
+          104.8765,
+          111.661
+        ]
+      },
+      "verify_full": {
+        "median_us": 4093.69,
+        "min_us": 4027.25,
+        "max_us": 4264.5033,
+        "samples_us": [
+          4027.25,
+          4093.69,
+          4264.5033
+        ]
+      }
+    }
+  },
+  "snapshot_pair_ratio_proto_over_legacy": 1.382,
+  "snapshot_pair_added_us_per_pool_event": 1.1714,
+  "estimated_added_s_N1000_3pools_3phase": 0.0105
+}
