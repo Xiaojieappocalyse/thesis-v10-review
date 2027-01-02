@@ -1,0 +1,7 @@
+=== NO REPO ===
+ABORT: commit binding verification failed; refusing to run formal audit. {"verified": false, "reason": "missing_commit_or_repo", "commit": "e10e141dcf837c4a5f130a7fd31e475b138e3226", "repo": null, "mismatch": null, "missing": null}
+EXIT=1
+=== BAD COMMIT ===
+ABORT: commit binding verification failed; refusing to run formal audit. {"verified": false, "reason": "git_ls_tree_failed:Command '['git', 'ls-tree', '-r', '-z', '0000000000000000000000000000000000000000']' returned non-zero exit status 128.", "commit": "0000000000000000000000000000000000000000", "repo": null, "mismatch": null, "missing": null}
+EXIT=1
+OUTPUT FILES:

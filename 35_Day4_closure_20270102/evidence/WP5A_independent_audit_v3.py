@@ -8,7 +8,7 @@
 3. 记录全部从 sim_dir 导入的模块路径与 SHA-256，而非仅 5 个文件。
 4. --commit 不再只是标签：通过 --repo 提供的 Git 仓库，以
    git ls-tree/git cat-file 对 sim_dir 全部文件与 <commit> 中受控 sim/ 树逐字节比对；
-   未通过校验时标记 commit_binding_verified=false 并拒绝宣称绑定该 commit。
+   绑定失败时直接中止（fail-fast），不运行审计、不产出正式结果文件。
 5. 保存完整运行记录（独立 JSON 与可读日志），审计逻辑与 v1/v2 保持一致。
 """
 import argparse
@@ -176,6 +176,12 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     commit, commit_source = resolve_commit(args.commit, args.repo)
     binding = verify_commit_binding(commit, sim_dir, args.repo)
+    if not binding["verified"]:
+        raise SystemExit(
+            "ABORT: commit binding verification failed; refusing to run formal audit. "
+            + json.dumps({k: binding.get(k) for k in
+                          ("verified", "reason", "commit", "repo", "mismatch", "missing")},
+                         ensure_ascii=False))
     mods, test_mod, module_evidence = load_target_modules(sim_dir)
 
     # 以下逻辑与 v1/v2 完全一致，仅将符号来源改为动态加载的 mods
