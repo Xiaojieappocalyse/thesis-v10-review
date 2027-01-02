@@ -138,8 +138,16 @@ class MaskedDQN(DQN):
                 next_q = self.q_net_target(replay_data.next_observations)
                 masks = replay_data.next_action_masks.bool()
                 any_legal = masks.any(dim=1)
+                # 非终止状态若下一状态无任何合法动作，不能静默按 0 bootstrap；
+                # 必须由环境/预注册明确定义（当前任务流 edges 始终合法，不应出现）。
+                nonterminal_no_legal = (~any_legal) & (replay_data.dones.flatten() < 0.5)
+                if bool(nonterminal_no_legal.any()):
+                    raise RuntimeError(
+                        "MaskedDQN: nonterminal next state has no legal action; "
+                        "define unserved/terminal semantics before training")
                 next_q = next_q.masked_fill(~masks, float("-inf"))
                 next_q = next_q.max(dim=1)[0]
+                # 终止且无合法 next mask：bootstrap=0，仅目标=reward（标准 terminal 语义）
                 next_q = th.where(any_legal, next_q, th.zeros_like(next_q))
                 next_q = next_q.reshape(-1, 1)
                 target_q = replay_data.rewards + (1 - replay_data.dones) * discounts * next_q
@@ -156,10 +164,20 @@ class MaskedDQN(DQN):
         self.logger.record("train/loss", np.mean(losses))
 
 
-def masked_target_max(next_q_values, next_action_masks):
-    """测试辅助：对 next Q [B,A] 应用 [B,A] mask 后求 max（无合法动作→0）。"""
+def masked_target_max(next_q_values, next_action_masks, dones=None):
+    """对 next Q [B,A] 应用 [B,A] mask 后求 max。
+
+    全 False mask 仅在 done=1（terminal）时允许取 0；非终止且全 False 明确报错，
+    禁止无条件把无合法动作状态当零价值。
+    """
     q = th.as_tensor(next_q_values, dtype=th.float32)
     m = th.as_tensor(next_action_masks, dtype=th.bool)
     any_legal = m.any(dim=1)
+    if dones is None:
+        d = th.ones(q.shape[0], dtype=th.float32)
+    else:
+        d = th.as_tensor(dones, dtype=th.float32).reshape(-1)
+    if bool(((~any_legal) & (d < 0.5)).any()):
+        raise ValueError("nonterminal state with all-False mask; define bootstrap semantics")
     q = q.masked_fill(~m, float("-inf")).max(dim=1)[0]
     return th.where(any_legal, q, th.zeros_like(q))
