@@ -8,6 +8,7 @@
 - 任务：可由外部注入（E4/E4-neutral 配对时共享不可变 trace）。
 """
 import heapq
+import hashlib
 import os
 
 import gymnasium as gym
@@ -179,12 +180,19 @@ class EdgeOffloadEnvV103F(gym.Env):
                 reward = -C.LEVELS[task.level]["weight"]
         info = {
             "task_id": task.tid, "scenario": self.scenario,
+            "seed": self.seed0, "episode_id": self._episode,
+            "simulation_step": self.i,
+            "mask_source": "final_mask",
             "requested_action": requested,
             "executed_action": -1 if executed is None else int(executed),
             "forced_fallback": bool(forced_fallback),
             "rejection_reason": rejection_reason,
+            "fallback_reason_code": rejection_reason if forced_fallback else "",
             "unserved": bool(unserved),
             "action_mask": mask.astype(int).tolist(),
+            "environment_state_hash": hashlib.sha256(
+                f"{self.seed0}|{self._episode}|{self.i}|{task.tid}|{task.arrival:.9f}|"
+                f"{','.join(map(str, mask.astype(int).tolist()))}".encode("utf-8")).hexdigest(),
             "latency": None if lat == float("inf") else float(lat),
             "layer": layer,
             **self._state_info(task.arrival),
@@ -192,7 +200,9 @@ class EdgeOffloadEnvV103F(gym.Env):
         self.i += 1
         done = self.i >= len(self.tasks)
         if done:
+            # 任务流耗尽属于 episode 终止（terminated=True），不是时间上限截断；
+            # 避免 SB3 将 truncation 当 bootstrap 而 next_action_mask 无合法动作。
             info["next_action_mask"] = [False, False, False, False]
-            return np.zeros(OBS_DIM_V103F, dtype=np.float32), float(reward), False, True, info
+            return np.zeros(OBS_DIM_V103F, dtype=np.float32), float(reward), True, False, info
         info["next_action_mask"] = self.action_masks().astype(int).tolist()
         return self._obs(), float(reward), False, False, info
