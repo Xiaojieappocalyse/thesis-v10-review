@@ -4,6 +4,7 @@
 只允许从 FIXTURE_BEHAVIORS 枚举选择行为；不接受外部 callable，
 因此测试夹具无法被用作“自定义 lambda 冒充合法策略”的注册入口。
 """
+from dataclasses import replace
 import os
 import sys
 
@@ -56,6 +57,35 @@ def make_fixture_policy(identity, behavior):
     if key in _FIXTURE_CACHE:
         return _FIXTURE_CACHE[key]
     impl = _build_stub(behavior)
+    impl.policy_context_name = canon
+    _tag_trusted_impl(canon, impl, source="test_fixture")
+    _FIXTURE_CACHE[key] = impl
+    return impl
+
+
+def make_state_mutating_fixture(identity, state_model, mode="timeline"):
+    """受控攻击夹具：策略 callable 内篡改外生 state_model，验证 runner 策略调用边界。
+
+    只接受已构造 RunStateModel 与枚举 mode，不接受外部 callable；
+    仍经 _tag_trusted_impl 登记，确保攻击能到达 runner 的纯物理状态边界检查。
+    """
+    if mode not in ("timeline", "current"):
+        raise ValueError(f"unsupported mutation mode: {mode!r}")
+    canon = resolve_policy_context(identity)
+    key = ("mutate_state_model", canon, mode, id(state_model))
+    if key in _FIXTURE_CACHE:
+        return _FIXTURE_CACHE[key]
+
+    def impl(t, e, c):
+        if mode == "timeline":
+            s0 = state_model._snaps[0]
+            state_model._snaps[0] = replace(s0, load_index=s0.load_index + 0.3)
+        else:
+            s = state_model._snaps[-1]
+            state_model._snaps[-1] = replace(s, fault_state=1, state="abnormal",
+                                            grid_load_level=2)
+        return "edge1"
+
     impl.policy_context_name = canon
     _tag_trusted_impl(canon, impl, source="test_fixture")
     _FIXTURE_CACHE[key] = impl

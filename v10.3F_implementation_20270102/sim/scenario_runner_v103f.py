@@ -56,6 +56,12 @@ def _canonical_json_sha256(payload):
     return hashlib.sha256(raw).hexdigest()
 
 
+def _detached_snapshot(payload):
+    """返回纯 JSON 标量的 detached 深拷贝，杜绝持有 state_model/对象内部引用。"""
+    return json.loads(json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                                 separators=(",", ":"), default=str))
+
+
 def _task_physical_key(t):
     """任务物理属性（不含 zone/cloud_allowed/edge_allowed 业务约束字段）。"""
     return _task_key(t, include_business=False)
@@ -94,7 +100,7 @@ def physical_state_snapshot(env, obs=None):
         snap["rng_state"] = str(np_rng.bit_generator.state)
     if obs is not None:
         snap["obs_1_25"] = [round(float(x), 6) for x in obs[:25]]
-    return snap
+    return _detached_snapshot(snap)
 
 
 def physical_state_hash(env, obs=None):
@@ -135,7 +141,7 @@ def runner_physical_state_snapshot(pools, tasks_physical, t, ai,
             "state": st.state,
         }
         snap["task_physical_sha256"] = _canonical_json_sha256(_task_physical_key(task))
-    return snap
+    return _detached_snapshot(snap)
 
 
 def runner_physical_state_hash(pools, tasks_physical, t, ai,
@@ -312,14 +318,22 @@ def assert_intervention_boundary(audit):
 
 def policy_path_audit(tasks, policies_e4, policies_neu, state_model,
                       state_model_neu=None):
-    """D4 P0-3：覆盖多类策略的实际执行路径审计。
+    """D4 P0-3 / P0-2 follow-up：覆盖多类策略的实际执行路径审计。
 
-    对每类策略分别在 E4/E4-neutral 上运行；检查：
-    - 每任务 mask 差异只在 business 位；
-    - 在首次 mask 差异之前，两臂事件（请求/执行/回退/未服务）必须一致；
-    - 首次 mask 差异之后允许轨迹因历史状态不同而不同（属于干预结果，不要求相同）。
+    明确区分策略调用阶段与动作执行阶段的状态边界：
+    1. 首次业务 mask 差异之前，两臂每事件 pre-policy 状态必须一致；
+    2. 每臂每事件策略调用前后（pre-policy / post-policy）必须一致，两臂 post-policy 在
+       首次差异前也必须一致；
+    3. 首次业务 mask 差异前，两臂动作执行后的物理状态（post-action）也必须一致；
+    4. 首次差异后，仅当两臂执行相同动作时比较对应 post-action 状态；比较前必须先确认
+       两臂 pre-policy 状态一致，若动作前已分歧则立即报告差异，不把相同动作解释为合法结果；
+    5. physical mask XOR 必须为零；
+    6. mask 差异必须完全落在 business mask XOR 允许范围内。
     """
     ordered = sorted(tasks, key=lambda x: (x.arrival, x.tid))
+    policy_keys = ("pre_state_hash", "pre_state_snapshot",
+                   "post_policy_state_hash", "post_policy_state_snapshot")
+    post_keys = ("post_state_hash", "post_state_snapshot")
     summary = {}
     for name in sorted(policies_e4):
         if name not in policies_neu:
@@ -333,47 +347,67 @@ def policy_path_audit(tasks, policies_e4, policies_neu, state_model,
         if len(ev4) != len(evn) or len(ev4) != len(ordered):
             raise AssertionError(f"{name}: event count mismatch")
         first_diff = None
+        physical_mask_ok = True
         mask_diff_ok = True
         prefix_ok = True
         prefix_hash_ok = True
+        policy_purity_ok = True
+        post_action_hash_ok = True
         prefix_events_checked = 0
         hash_checked_events = 0
         for i, (a, b, task) in enumerate(zip(ev4, evn, ordered)):
             ma = np.asarray(a["action_mask"], dtype=bool)
             mb = np.asarray(b["action_mask"], dtype=bool)
             biz = business_mask(task, "E4") ^ business_mask(task, "E4-neutral")
+            phys_xor = physical_mask(task, "E4") ^ physical_mask(task, "E4-neutral")
+            if np.any(phys_xor):
+                physical_mask_ok = False
             if np.any((ma ^ mb) & ~biz):
                 mask_diff_ok = False
             if not np.array_equal(ma, mb) and first_diff is None:
                 first_diff = i
-            if (a.get("environment_state_hash") != a.get("pre_state_hash")
-                    or b.get("environment_state_hash") != b.get("pre_state_hash")):
-                prefix_hash_ok = False
-            # 首次业务 mask 差异前：事件结果与完整物理状态必须完全一致
+            # 每臂每事件：environment_state_hash == pre_state_hash，
+            # 且策略调用前后（pre-policy / post-policy）快照与哈希必须一致
+            for ev in (a, b):
+                if (ev.get("environment_state_hash") != ev.get("pre_state_hash")
+                        or ev.get("pre_state_hash") != ev.get("post_policy_state_hash")
+                        or ev.get("pre_state_snapshot") != ev.get("post_policy_state_snapshot")):
+                    policy_purity_ok = False
             if first_diff is None:
+                # 规则 1/2/3：首次业务 mask 差异前，pre-policy / post-policy / post-action 全一致
                 prefix_events_checked += 1
                 for key in ("requested_action", "executed_action",
                             "forced_fallback", "unserved"):
                     if a[key] != b[key]:
                         prefix_ok = False
-                for key in ("pre_state_hash", "post_state_hash",
-                            "pre_state_snapshot", "post_state_snapshot"):
+                for key in policy_keys + post_keys:
                     if a.get(key) != b.get(key):
                         prefix_hash_ok = False
-            # 逐事件：只要两臂执行相同动作，决策前/后完整物理状态（含外生状态模型）必须一致
-            if a["executed_action"] == b["executed_action"]:
-                hash_checked_events += 1
-                for key in ("pre_state_hash", "post_state_hash",
-                            "pre_state_snapshot", "post_state_snapshot"):
-                    if a.get(key) != b.get(key):
-                        prefix_hash_ok = False
+            else:
+                # 规则 4：首次差异后，仅同动作事件比较 post-action，且先报告 pre-action 分歧
+                if a["executed_action"] == b["executed_action"]:
+                    hash_checked_events += 1
+                    if any(a.get(key) != b.get(key) for key in policy_keys):
+                        raise AssertionError(
+                            f"{name}: post-action comparison attempted after "
+                            f"pre-action physical state already diverged "
+                            f"(task_id={task.tid}, index={i})")
+                    if any(a.get(key) != b.get(key) for key in post_keys):
+                        post_action_hash_ok = False
+        if not physical_mask_ok:
+            raise AssertionError(f"{name}: physical mask XOR is nonzero")
         if not mask_diff_ok:
             raise AssertionError(f"{name}: mask diff outside business bits")
+        if not policy_purity_ok:
+            raise AssertionError(f"{name}: policy call boundary violated (pre-policy != post-policy)")
         if not prefix_ok:
             raise AssertionError(f"{name}: policy events diverge before first mask diff")
         if not prefix_hash_ok:
             raise AssertionError(
                 f"{name}: physical state hash diverges before first mask diff")
+        if not post_action_hash_ok:
+            raise AssertionError(
+                f"{name}: post-action physical state mismatch on identical executed action")
         if first_diff is None:
             raise AssertionError(f"{name}: no business mask diff found in paired tasks")
         summary[name] = {"first_mask_diff_index": first_diff,
@@ -382,6 +416,9 @@ def policy_path_audit(tasks, policies_e4, policies_neu, state_model,
                          "pre_post_hash_prefix_equal": prefix_hash_ok,
                          "prefix_events_checked": prefix_events_checked,
                          "hash_checked_events": hash_checked_events,
+                         "physical_mask_xor_zero": physical_mask_ok,
+                         "policy_purity_ok": policy_purity_ok,
+                         "post_action_hash_ok": post_action_hash_ok,
                          "mask_diff_only_business": mask_diff_ok,
                          "events": len(ev4)}
     return summary
@@ -391,7 +428,15 @@ def _event_record(task, t, policy_name, scenario, mask, requested, executed,
                   forced_fallback, rejection_reason, unserved, state,
                   seed=0, episode_id=0, simulation_step=0,
                   pre_state_snapshot=None, pre_state_hash="",
+                  post_policy_state_snapshot=None, post_policy_state_hash="",
                   post_state_snapshot=None, post_state_hash=""):
+    """事件字段语义（P0-2 follow-up）：
+
+    - pre_state_snapshot / pre_state_hash：策略 callable 执行前完整物理状态；
+    - post_policy_state_snapshot / post_policy_state_hash：策略返回后、动作执行前；
+    - post_state_snapshot / post_state_hash：动作执行后；
+    - environment_state_hash == pre_state_hash。
+    """
     return {
         "task_id": task.tid, "seed": int(seed), "episode_id": int(episode_id),
         "simulation_step": int(simulation_step),
@@ -408,6 +453,8 @@ def _event_record(task, t, policy_name, scenario, mask, requested, executed,
         "environment_state_hash": pre_state_hash,
         "pre_state_snapshot": pre_state_snapshot,
         "pre_state_hash": pre_state_hash,
+        "post_policy_state_snapshot": post_policy_state_snapshot,
+        "post_policy_state_hash": post_policy_state_hash,
         "post_state_snapshot": post_state_snapshot,
         "post_state_hash": post_state_hash,
         "grid_load_level": state.grid_load_level,
@@ -462,7 +509,25 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
             legal_names = [LAYERS[i] for i in legal]
             # D4 P0-1/P0-B：所有策略经统一 PolicyContext 快照读取；身份由 runner 绑定
             g_task, g_edges, g_cloud = guard_decision(ctx_name, task, e_objs, c_obj, now=task.arrival)
+            # P0-2 follow-up：阶段 1 —— 策略 callable 调用前采集完整物理状态（detached 副本）
+            pre_snap = runner_physical_state_snapshot(
+                pools, tasks_physical, t, ai - 1, state_model=state_model,
+                scenario=scenario, task=task)
+            pre_hash = _canonical_json_sha256(pre_snap)
+            # 阶段 2 —— 执行策略
             requested = choose_layer(g_task, g_edges, g_cloud)
+            # 阶段 3 —— 策略返回后、动作执行前再次采集
+            post_policy_snap = runner_physical_state_snapshot(
+                pools, tasks_physical, t, ai - 1, state_model=state_model,
+                scenario=scenario, task=task)
+            post_policy_hash = _canonical_json_sha256(post_policy_snap)
+            # 阶段 4 —— 强制策略调用纯物理状态边界；不一致则立即阻断，不执行动作、不记录事件
+            if pre_hash != post_policy_hash or pre_snap != post_policy_snap:
+                raise AssertionError(
+                    f"policy mutated physical environment: policy={policy_name!r}, "
+                    f"task_id={task.tid}, stage=policy_call, scenario={scenario}, "
+                    f"pre_state_hash={pre_hash[:16]}, "
+                    f"post_policy_state_hash={post_policy_hash[:16]}")
             forced_fallback = False
             rejection_reason = ""
             unserved = False
@@ -481,10 +546,6 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
             exe_idx = LAYERS.index(executed) if executed in LAYERS else -1
             pre_ev = None
             if collect_events:
-                pre_snap = runner_physical_state_snapshot(
-                    pools, tasks_physical, t, ai - 1, state_model=state_model,
-                    scenario=scenario, task=task)
-                pre_hash = _canonical_json_sha256(pre_snap)
                 pre_ev = _event_record(
                     task, t, policy_name, scenario, mask,
                     req_idx, exe_idx, forced_fallback,
@@ -492,6 +553,8 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
                     seed=seed, episode_id=episode_id,
                     simulation_step=ai - 1,
                     pre_state_snapshot=pre_snap, pre_state_hash=pre_hash,
+                    post_policy_state_snapshot=post_policy_snap,
+                    post_policy_state_hash=post_policy_hash,
                     post_state_snapshot=pre_snap, post_state_hash=pre_hash)
                 events.append(pre_ev)
             if unserved:
@@ -504,6 +567,7 @@ def run_policy_v103f(tasks, choose_layer, scenario="E4", state_model=None,
                 edges[1].offer(task, t, queue_order)
             else:
                 cloud.offer(task, t, queue_order)
+            # 阶段 5 —— 动作执行后采集 post_state
             if pre_ev is not None:
                 post_snap = runner_physical_state_snapshot(
                     pools, tasks_physical, t, ai - 1, state_model=state_model,

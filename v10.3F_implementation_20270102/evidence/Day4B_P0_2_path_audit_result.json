@@ -1,0 +1,80 @@
+{
+  "B3-2": {
+    "first_mask_diff_index": 1,
+    "first_mask_diff_task_id": 1,
+    "prefix_equal": true,
+    "pre_post_hash_prefix_equal": true,
+    "prefix_events_checked": 1,
+    "hash_checked_events": 3,
+    "physical_mask_xor_zero": true,
+    "policy_purity_ok": true,
+    "post_action_hash_ok": true,
+    "mask_diff_only_business": true,
+    "events": 4
+  },
+  "DQN": {
+    "first_mask_diff_index": 1,
+    "first_mask_diff_task_id": 1,
+    "prefix_equal": true,
+    "pre_post_hash_prefix_equal": true,
+    "prefix_events_checked": 1,
+    "hash_checked_events": 3,
+    "physical_mask_xor_zero": true,
+    "policy_purity_ok": true,
+    "post_action_hash_ok": true,
+    "mask_diff_only_business": true,
+    "events": 4
+  },
+  "PPO": {
+    "first_mask_diff_index": 1,
+    "first_mask_diff_task_id": 1,
+    "prefix_equal": true,
+    "pre_post_hash_prefix_equal": true,
+    "prefix_events_checked": 1,
+    "hash_checked_events": 3,
+    "physical_mask_xor_zero": true,
+    "policy_purity_ok": true,
+    "post_action_hash_ok": true,
+    "mask_diff_only_business": true,
+    "events": 4
+  },
+  "edf": {
+    "first_mask_diff_index": 1,
+    "first_mask_diff_task_id": 1,
+    "prefix_equal": true,
+    "pre_post_hash_prefix_equal": true,
+    "prefix_events_checked": 1,
+    "hash_checked_events": 3,
+    "physical_mask_xor_zero": true,
+    "policy_purity_ok": true,
+    "post_action_hash_ok": true,
+    "mask_diff_only_business": true,
+    "events": 4
+  },
+  "greedy_ept": {
+    "first_mask_diff_index": 1,
+    "first_mask_diff_task_id": 1,
+    "prefix_equal": true,
+    "pre_post_hash_prefix_equal": true,
+    "prefix_events_checked": 1,
+    "hash_checked_events": 3,
+    "physical_mask_xor_zero": true,
+    "policy_purity_ok": true,
+    "post_action_hash_ok": true,
+    "mask_diff_only_business": true,
+    "events": 4
+  },
+  "static_rule": {
+    "first_mask_diff_index": 1,
+    "first_mask_diff_task_id": 1,
+    "prefix_equal": true,
+    "pre_post_hash_prefix_equal": true,
+    "prefix_events_checked": 1,
+    "hash_checked_events": 3,
+    "physical_mask_xor_zero": true,
+    "policy_purity_ok": true,
+    "post_action_hash_ok": true,
+    "mask_diff_only_business": true,
+    "events": 4
+  }
+}

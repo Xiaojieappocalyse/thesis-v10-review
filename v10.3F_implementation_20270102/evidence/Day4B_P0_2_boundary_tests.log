@@ -1,0 +1,9 @@
+test_mutating_state_model_during_policy_call_is_blocked_before_action (__main__.TestPolicyCallStateBoundary.test_mutating_state_model_during_policy_call_is_blocked_before_action)
+A：策略 callable 篡改 state_model 时间线/当前状态 → 阻断动作、不记录事件。 ... ok
+test_normal_greedy_three_stage_boundaries_and_hash_consistency (__main__.TestPolicyCallStateBoundary.test_normal_greedy_three_stage_boundaries_and_hash_consistency)
+B：正常策略三阶段状态采样顺序、快照 detached 性与路径审计结果。 ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.014s
+
+OK

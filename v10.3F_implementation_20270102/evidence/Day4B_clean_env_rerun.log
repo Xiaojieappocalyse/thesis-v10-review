@@ -1,12 +1,12 @@
-=== Day4B Round2 P0 fixes: clean-env independent rerun (developer-side, NOT acceptance) ===
-timestamp: 2027-01-02T11:00:46
+=== Day4B P0-2 follow-up: clean-env independent rerun (developer-side, NOT acceptance) ===
+timestamp: 2027-01-02T11:14:46
 python: 3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]
 executable: C:\Python314\python.exe
 platform: Windows-11-10.0.26200-SP0
 dependencies: {'numpy': '2.3.5', 'torch': '2.10.0+cpu', 'gymnasium': '1.4.0', 'stable_baselines3': '2.9.2', 'sb3_contrib': '2.9.2'}
-clean_dir: C:\Users\HP\AppData\Local\Temp\v103f_r2_clean_re_v848a
+clean_dir: C:\Users\HP\AppData\Local\Temp\v103f_p02_clean_e6itcg1g
 source_scope: sim/ files listed in SOURCE_MANIFEST_sha256.txt only (no models/logs/results/__pycache__/.mimosa)
-copied_files: 72
+copied_files: 73
 copied_sha256_mismatches: []
 command: C:\Python314\python.exe -E -m unittest discover -s tests -p test_*.py -v
 isolation_flags: -E (ignore PYTHON* env vars; installed site-packages allowed)
@@ -68,6 +68,10 @@ test_hidden_field_denied (test_day4b_policy_security.TestNoRawReference.test_hid
 test_no_dict_escape_and_nested_mutation (test_day4b_policy_security.TestNoRawReference.test_no_dict_escape_and_nested_mutation) ... ok
 test_no_raw_pool_reference (test_day4b_policy_security.TestNoRawReference.test_no_raw_pool_reference) ... ok
 test_no_raw_task_reference (test_day4b_policy_security.TestNoRawReference.test_no_raw_task_reference) ... ok
+test_mutating_state_model_during_policy_call_is_blocked_before_action (test_day4b_policy_state_boundary.TestPolicyCallStateBoundary.test_mutating_state_model_during_policy_call_is_blocked_before_action)
+A������ callable �۸� state_model ʱ����/��ǰ״̬ �� ��϶���������¼�¼��� ... ok
+test_normal_greedy_three_stage_boundaries_and_hash_consistency (test_day4b_policy_state_boundary.TestPolicyCallStateBoundary.test_normal_greedy_three_stage_boundaries_and_hash_consistency)
+B�������������׶�״̬����˳�򡢿��� detached ����·����ƽ���� ... ok
 test_mutation_of_source_does_not_affect_snapshot (test_day4b_trusted_registry.TestSnapshotNoIndirectMutableRef.test_mutation_of_source_does_not_affect_snapshot) ... ok
 test_no_raw_objects_in_referent_graph (test_day4b_trusted_registry.TestSnapshotNoIndirectMutableRef.test_no_raw_objects_in_referent_graph)
 ���յĶ�������ͼ�в��ó���ԭʼ Task/_Pool/_PoolView�� ... ok
@@ -123,6 +127,6 @@ test_load_index_and_levels (test_state_model.TestStateModel.test_load_index_and_
 test_state_values_and_multiplier (test_state_model.TestStateModel.test_state_values_and_multiplier) ... ok
 
 ----------------------------------------------------------------------
-Ran 96 tests in 5.170s
+Ran 98 tests in 17.437s
 
 OK
