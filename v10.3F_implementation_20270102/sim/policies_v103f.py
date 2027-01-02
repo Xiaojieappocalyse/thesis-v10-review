@@ -60,12 +60,16 @@ def make_policies_v103f(seed=0, scenario="E4", state_model=None):
         preference = list(pref) + [x for x in ("edge2", "edge1", "local", "cloud") if x not in pref]
         return _pick_first_legal(preference, legal)
 
+    def _tag(fn, ctx_name):
+        fn.policy_context_name = ctx_name
+        return fn
+
     return {
-        "static_rule": static,
-        "nearest_feasible": nearest,
-        "edf": nearest,
-        "greedy_ept": greedy,
-        "feasible_greedy": greedy,
+        "static_rule": _tag(static, "Static"),
+        "nearest_feasible": _tag(nearest, "EDF"),
+        "edf": _tag(nearest, "EDF"),
+        "greedy_ept": _tag(greedy, "Greedy"),
+        "feasible_greedy": _tag(greedy, "Greedy"),
     }
 
 
@@ -75,6 +79,7 @@ class B3Policy:
     epsilon/theta 仅当基础 greedy 原选 cloud 时触发；edge2 不可行→合法非云 EPT 最小→
     无则 cloud + forced_fallback（返回原 cloud；runner 可依据 last_event 记录）。
     """
+    policy_context_name = "B3"
 
     def __init__(self, variant, scenario, state_model, base_policy, seed):
         self.variant = variant
